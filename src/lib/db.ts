@@ -255,3 +255,48 @@ export async function getStorageStats(): Promise<StorageStats> {
   });
   return { entryCount, imageCount, imageBytes };
 }
+
+/** 废纸篓：仅从 db.entries 移出条目，保留图片 Blob 以便展开查看或拖出恢复 */
+export async function removeEntryOnly(id: string): Promise<void> {
+  await db.entries.delete(id);
+}
+
+/** 废纸篓：原样把条目写回 db.entries（用于恢复） */
+export async function restoreEntryRecord(entry: JournalEntry): Promise<void> {
+  await db.entries.put(entry);
+}
+
+/**
+ * 废纸篓清空：删除这些条目关联、但已不再被 db.entries 中任何条目引用的图片与封面 Blob。
+ * 共享图片（仍被其它条目引用）会保留。
+ */
+export async function purgeEntryImages(entries: readonly JournalEntry[]): Promise<void> {
+  if (entries.length === 0) return;
+  await db.transaction('rw', db.entries, db.images, async () => {
+    const candidates = new Set<string>();
+    for (const entry of entries) {
+      for (const imageId of entry.imageIds) {
+        if (imageId) candidates.add(imageId);
+      }
+      const coverImageId = entry.song?.coverImageId;
+      if (typeof coverImageId === 'string' && coverImageId) {
+        candidates.add(coverImageId);
+      }
+    }
+    if (candidates.size === 0) return;
+
+    const stillReferenced = new Set<string>();
+    await db.entries.each((entry) => {
+      for (const imageId of entry.imageIds) {
+        if (imageId) stillReferenced.add(imageId);
+      }
+      const coverImageId = entry.song?.coverImageId;
+      if (typeof coverImageId === 'string' && coverImageId) {
+        stillReferenced.add(coverImageId);
+      }
+    });
+
+    const toDelete = [...candidates].filter((id) => !stillReferenced.has(id));
+    if (toDelete.length > 0) await db.images.bulkDelete(toDelete);
+  });
+}

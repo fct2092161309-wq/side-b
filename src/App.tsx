@@ -16,10 +16,32 @@ import { filterEntries } from './lib/filter';
 import { computeFlipDelta } from './lib/motion';
 import { audioPlayer } from './lib/audio';
 import {
-  deleteEntryPermanent,
+  feedPet,
+  getUnlockedSpecies,
+  grantEntrySnacks,
+  loadPetState,
+  petCompanion,
+  savePetState,
+  setPetStyle,
+  togglePetActive,
+  type PetSpecies,
+  type PetState,
+  type PetStyle,
+} from './lib/pets';
+import {
   listEntries,
+  purgeEntryImages,
+  removeEntryOnly,
+  restoreEntryRecord,
   toggleEntryPin,
 } from './lib/db';
+import {
+  createPaperBall,
+  loadTrashedNotes,
+  saveTrashedNotes,
+  type Point2D,
+  type TrashedNote,
+} from './lib/trash';
 import { exportBackupPayload, exportEntriesToMarkdown, importBackupPayload } from './lib/backup';
 import { useTheme } from './hooks/useTheme';
 import { usePinch } from './hooks/usePinch';
@@ -33,9 +55,10 @@ import { ImageLightbox } from './components/ImageLightbox';
 import { EditModal } from './components/EditModal';
 import { VinylStageModal } from './components/VinylStageModal';
 import { EmptyState } from './components/EmptyState';
-import { NoticeToast, UndoToast, type ToastData } from './components/UndoToast';
+import { NoticeToast, type ToastData } from './components/UndoToast';
+import { Wastebasket, type TossRequest } from './components/Wastebasket';
+import { DeskPets, type FeedRequest } from './components/DeskPets';
 
-const UNDO_WINDOW_MS = 5000;
 const NOTICE_MS = 3200;
 const PULSE_MS = 700;
 
@@ -69,6 +92,19 @@ function isSameFilter(a: FilterState, b: FilterState): boolean {
   if (a.kind === 'mood' && b.kind === 'mood') return a.mood === b.mood;
   if (a.kind === 'tag' && b.kind === 'tag') return a.tag === b.tag;
   return true;
+}
+
+/** 删卡抓 DOM 中心点：卡片本体 → 照片堆锚点 → 视口中心兜底 */
+function captureEntryOrigin(entryId: string): Point2D {
+  const rect = document.getElementById(`entry-${entryId}`)?.getBoundingClientRect();
+  if (rect && rect.width > 0) {
+    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  }
+  const stage = document.querySelector('[data-stack-anchor]')?.getBoundingClientRect();
+  if (stage && stage.width > 0) {
+    return { x: stage.left + stage.width / 2, y: stage.top + stage.height / 2 };
+  }
+  return { x: window.innerWidth / 2, y: window.innerHeight * 0.42 };
 }
 
 export class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
@@ -114,14 +150,22 @@ export default function App() {
   const [stageEntry, setStageEntry] = useState<JournalEntry | null>(null);
   const [lightbox, setLightbox] = useState<{ ids: string[]; index: number } | null>(null);
   const [editing, setEditing] = useState<JournalEntry | null>(null);
-  const [undoToast, setUndoToast] = useState<JournalEntry | null>(null);
+  const [trashItems, setTrashItems] = useState<TrashedNote[]>(() => loadTrashedNotes());
+  const [toss, setToss] = useState<TossRequest | null>(null);
+  const [dragDeleteProgress, setDragDeleteProgress] = useState(0);
   const [notice, setNotice] = useState<ToastData | null>(null);
   const [pulseEntry, setPulseEntry] = useState<string | null>(null);
   const [dropVeil, setDropVeil] = useState(false);
+  const [petState, setPetState] = useState<PetState>(() => loadPetState());
+  const [lastTossAt, setLastTossAt] = useState<number | null>(null);
+  const [feedRequest, setFeedRequest] = useState<FeedRequest | null>(null);
+  const [playing, setPlaying] = useState(false);
 
   const composerRef = useRef<ComposerHandle>(null);
-  const pendingDeleteRef = useRef<JournalEntry | null>(null);
-  const deleteTimerRef = useRef<number | null>(null);
+  const feedTokenRef = useRef(0);
+  const feedBusyRef = useRef(false);
+  const trashItemsRef = useRef<TrashedNote[]>(trashItems);
+  const tossTokenRef = useRef(0);
   const noticeTimerRef = useRef<number | null>(null);
   const pulseTimerRef = useRef<number | null>(null);
   const focusTokenRef = useRef(0);
@@ -159,49 +203,105 @@ export default function App() {
     noticeTimerRef.current = window.setTimeout(() => setNotice(null), NOTICE_MS);
   }, []);
 
-  /* ---------- 删除 + 5 秒零文字撤销（新删除先安全落盘上一条） ---------- */
+  /* ---------- 删除 → 废纸篓（localStorage 持久化，图片 Blob 保留可恢复） ---------- */
 
-  const flushPendingDelete = useCallback((): void => {
-    if (deleteTimerRef.current !== null) {
-      window.clearTimeout(deleteTimerRef.current);
-      deleteTimerRef.current = null;
-    }
-    const pending = pendingDeleteRef.current;
-    if (pending) {
-      pendingDeleteRef.current = null;
-      deleteEntryPermanent(pending.id).catch(() => {});
-    }
+  useEffect(() => {
+    trashItemsRef.current = trashItems;
+    saveTrashedNotes(trashItems);
+  }, [trashItems]);
+
+  /* ---------- 书桌小宠物：状态持久化 / 播放联动 / 摸头 / 投喂 ---------- */
+
+  useEffect(() => {
+    savePetState(petState);
+  }, [petState]);
+
+  useEffect(() => {
+    const sync = (snapshot: { phase: string }): void => {
+      setPlaying(snapshot.phase === 'playing' || snapshot.phase === 'spinning_up');
+    };
+    sync(audioPlayer.getSnapshot());
+    return audioPlayer.subscribe(sync);
   }, []);
 
-  const handleUndo = useCallback((): void => {
-    if (deleteTimerRef.current !== null) {
-      window.clearTimeout(deleteTimerRef.current);
-      deleteTimerRef.current = null;
-    }
-    const entry = pendingDeleteRef.current;
-    if (!entry) return;
-    pendingDeleteRef.current = null;
-    setUndoToast(null);
-    setEntries((prev) => [...(prev ?? []), entry].sort((a, b) => b.createdAt - a.createdAt));
+  const handlePet = useCallback((species: PetSpecies): void => {
+    setPetState((prev) => petCompanion(prev, species));
   }, []);
 
-  const handleDelete = useCallback(
+  /** 啃食完成：消耗 1 零食、亲密 +3（feedPet 内部校验余量） */
+  const handleFeed = useCallback((species: PetSpecies): void => {
+    feedBusyRef.current = false;
+    setPetState((prev) => feedPet(prev, species));
+  }, []);
+
+  /** 发起投喂：余量充足且无在途投喂时，通知桌面层落零食跑去啃食 */
+  const requestFeed = useCallback((species: PetSpecies): void => {
+    if (feedBusyRef.current) return;
+    if (petState.snacks <= 0) return;
+    feedBusyRef.current = true;
+    feedTokenRef.current += 1;
+    setFeedRequest({ species, token: feedTokenRef.current });
+  }, [petState.snacks]);
+
+  /** Popover 一键投喂：优先当前上桌伙伴，否则第一只已解锁伙伴 */
+  const handleNestFeed = useCallback((): void => {
+    const unlocked = getUnlockedSpecies(entries?.length ?? 0);
+    const target =
+      petState.activeIds.find((id) => unlocked.includes(id)) ?? unlocked[0];
+    if (target) requestFeed(target);
+  }, [entries, petState.activeIds, requestFeed]);
+
+  const handlePetStyleChange = useCallback((style: PetStyle): void => {
+    setPetState((prev) => setPetStyle(prev, style));
+  }, []);
+
+  const handlePetToggle = useCallback((species: PetSpecies): void => {
+    setPetState((prev) => togglePetActive(prev, species));
+  }, []);
+
+  const handleDelete = useCallback((entry: JournalEntry): void => {
+    const origin = captureEntryOrigin(entry.id);
+    setEntries((prev) => (prev ? prev.filter((e) => e.id !== entry.id) : prev));
+    if (audioPlayer.getSnapshot().entryId === entry.id) audioPlayer.stop();
+    setStageEntry((prev) => (prev?.id === entry.id ? null : prev));
+    const now = Date.now();
+    setLastTossAt(now);
+    const ball = createPaperBall(entry.id, now);
+    setTrashItems((prev) => [...prev, { entry, ball, trashedAt: now }]);
+    tossTokenRef.current += 1;
+    setToss({ id: entry.id, ball, origin, token: tossTokenRef.current });
+    removeEntryOnly(entry.id).catch(() => {});
+  }, []);
+
+  /** 拖出篓口 / Ctrl+Z：原样写回 db.entries 并回到照片堆 */
+  const handleRestore = useCallback(
     (entry: JournalEntry): void => {
-      flushPendingDelete();
-      setEntries((prev) => (prev ? prev.filter((e) => e.id !== entry.id) : prev));
-      if (audioPlayer.getSnapshot().entryId === entry.id) audioPlayer.stop();
-      setStageEntry((prev) => (prev?.id === entry.id ? null : prev));
-      pendingDeleteRef.current = entry;
-      setUndoToast(entry);
-      deleteTimerRef.current = window.setTimeout(() => {
-        flushPendingDelete();
-        setUndoToast(null);
-      }, UNDO_WINDOW_MS);
+      setTrashItems((prev) => prev.filter((item) => item.entry.id !== entry.id));
+      restoreEntryRecord(entry)
+        .then(() => {
+          setEntries((prev) => [...(prev ?? []), entry].sort((a, b) => b.createdAt - a.createdAt));
+          if (view === 'stack') requestStackFocus(entry.id);
+        })
+        .catch(() => showNotice('恢复失败，请重试'));
     },
-    [flushPendingDelete],
+    [view, requestStackFocus, showNotice],
   );
 
-  useEffect(() => () => flushPendingDelete(), [flushPendingDelete]);
+  /** 双击清空：清理不再被任何条目引用的图片与封面 Blob */
+  const handleEmptyTrash = useCallback((): void => {
+    const items = trashItemsRef.current;
+    setTrashItems([]);
+    if (items.length > 0) {
+      purgeEntryImages(items.map((item) => item.entry)).catch(() => {});
+    }
+  }, []);
+
+  /** Ctrl/⌘+Z 恢复最新丢入的一颗纸团 */
+  const latestTrashed = useMemo(() => {
+    if (trashItems.length === 0) return null;
+    return trashItems.reduce((latest, item) => (item.trashedAt > latest.trashedAt ? item : latest));
+  }, [trashItems]);
+
   useEffect(
     () => () => {
       if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current);
@@ -222,6 +322,7 @@ export default function App() {
   const handleCreated = useCallback(
     (entry: JournalEntry): void => {
       setEntries((prev) => [entry, ...(prev ?? [])]);
+      setPetState((prev) => grantEntrySnacks(prev, 1));
       if (view === 'stack') requestStackFocus(entry.id);
       else pulse(setPulseEntry, entry.id);
     },
@@ -390,8 +491,6 @@ export default function App() {
   /* ---------- 导入 / 导出（Side B 文件名；IndexedDB 库名保持不变） ---------- */
 
   const handleExportJson = useCallback((): void => {
-    flushPendingDelete();
-    setUndoToast(null);
     exportBackupPayload()
       .then((payload) =>
         downloadBlob(
@@ -400,26 +499,20 @@ export default function App() {
         ),
       )
       .catch(() => showNotice('导出失败，请重试'));
-  }, [showNotice, flushPendingDelete]);
+  }, [showNotice]);
 
   const handleExportMarkdown = useCallback((): void => {
     if (!entries) return;
-    const pendingId = pendingDeleteRef.current?.id;
-    flushPendingDelete();
-    setUndoToast(null);
-    const remaining = pendingId ? entries.filter((e) => e.id !== pendingId) : entries;
     downloadBlob(
-      new Blob([exportEntriesToMarkdown(remaining)], { type: 'text/markdown' }),
+      new Blob([exportEntriesToMarkdown(entries)], { type: 'text/markdown' }),
       `side-b-journal-${getDayKey(Date.now())}.md`,
     );
-  }, [entries, flushPendingDelete]);
+  }, [entries]);
 
   const handleImportFile = useCallback(
     (file: File): void => {
       void (async () => {
         try {
-          flushPendingDelete();
-          setUndoToast(null);
           const raw: unknown = JSON.parse(await file.text());
           const result = await importBackupPayload(raw);
           await reload();
@@ -429,7 +522,7 @@ export default function App() {
         }
       })();
     },
-    [reload, showNotice, flushPendingDelete],
+    [reload, showNotice],
   );
 
   /* ---------- 全窗口拖入图片：柔和落区 → 直接挂载进顶部记录框 ---------- */
@@ -502,9 +595,9 @@ export default function App() {
         (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
       if ((event.ctrlKey || event.metaKey) && !event.altKey && (event.key === 'z' || event.key === 'Z')) {
         // 输入态保留原生文本撤销
-        if (!typing && undoToast) {
+        if (!typing && latestTrashed) {
           event.preventDefault();
-          handleUndo();
+          handleRestore(latestTrashed.entry);
         }
         return;
       }
@@ -519,7 +612,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [lightbox, editing, stageEntry, searchOpen, onSearchOpenChange, view, gather, undoToast, handleUndo]);
+  }, [lightbox, editing, stageEntry, searchOpen, onSearchOpenChange, view, gather, latestTrashed, handleRestore]);
 
   /* ---------- 派生数据 ---------- */
 
@@ -586,10 +679,15 @@ export default function App() {
         onExportJson={handleExportJson}
         onExportMarkdown={handleExportMarkdown}
         onImportFile={handleImportFile}
+        petState={petState}
+        entryCount={entries?.length ?? 0}
+        onPetStyleChange={handlePetStyleChange}
+        onPetToggle={handlePetToggle}
+        onPetFeed={handleNestFeed}
       />
 
       <main
-        className={`mx-auto px-4 pb-24 pt-6 transition-[max-width] duration-300 ease-soft sm:px-6 ${
+        className={`mx-auto px-4 pb-24 pt-12 transition-[max-width] duration-300 ease-soft sm:px-6 ${
           view === 'spread' ? 'max-w-[1040px]' : 'max-w-[680px]'
         }`}
         onClick={onDeskClick}
@@ -647,6 +745,7 @@ export default function App() {
               onExpand={expandView}
               onTogglePin={handleTogglePin}
               onDelete={handleDelete}
+              onDeleteDragProgress={setDragDeleteProgress}
               onFrontChange={handleFrontChange}
             />
           ) : (
@@ -703,11 +802,24 @@ export default function App() {
       <div className="pointer-events-none fixed inset-x-0 bottom-6 z-[70] flex flex-col items-center gap-2 px-4">
         {notice && <NoticeToast toast={notice} />}
       </div>
-      {undoToast && (
-        <div className="pointer-events-none fixed bottom-6 right-6 z-[70]">
-          <UndoToast entry={undoToast} onUndo={handleUndo} />
-        </div>
-      )}
+      <Wastebasket
+        items={trashItems}
+        toss={toss}
+        dragDeleteProgress={dragDeleteProgress}
+        onRestore={handleRestore}
+        onEmpty={handleEmptyTrash}
+      />
+      <DeskPets
+        state={petState}
+        theme={theme}
+        entryCount={entries?.length ?? 0}
+        playing={playing}
+        lastTossAt={lastTossAt}
+        feedRequest={feedRequest}
+        onPet={handlePet}
+        onFeed={handleFeed}
+        onFeedRequest={requestFeed}
+      />
     </div>
   );
 }

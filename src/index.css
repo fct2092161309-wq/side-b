@@ -1151,3 +1151,701 @@ html.dark .pull-cord-bead {
     transform: rotate(var(--tilt, 0deg));
   }
 }
+
+/* ---------- 实体废纸篓 / 纸团 / 折痕便签（Side B spec §2.2） ---------- */
+
+:root {
+  --ball-warm: #f8f1e4;
+  --ball-oat: #efe3cf;
+  --ball-kraft: #e2cfae;
+  --ball-line: #b9a488;
+  --ball-crease: #a8916f;
+  --basket-back: #e9dcc6;
+  --basket-mesh: #c9b494;
+  --basket-front: #f1e6d2;
+  --basket-rib: #bfa688;
+  --basket-rim: #a98d68;
+  --basket-mouth: #d8c6a8;
+  --rim-band: #d9c6a8;
+  --rim-weave-a: #cdb58f;
+  --rim-weave-b: #e2d2b4;
+  --rim-edge: #b99f78;
+}
+
+html.dark {
+  --ball-warm: #3b352d;
+  --ball-oat: #342e26;
+  --ball-kraft: #2d2721;
+  --ball-line: #5c5142;
+  --ball-crease: #6b5d4b;
+  --basket-back: #221e19;
+  --basket-mesh: #3d352b;
+  --basket-front: #2b2620;
+  --basket-rib: #57493a;
+  --basket-rim: #8a7662;
+  --basket-mouth: #171411;
+  --rim-band: #4a3d30;
+  --rim-weave-a: #3d3227;
+  --rim-weave-b: #574836;
+  --rim-edge: #6b5a45;
+}
+
+/* 右下角常驻舞台：有纸团 / 投递中 / 下拖预热时浮现，清空后优雅隐退 */
+.wastebasket {
+  position: fixed;
+  right: 14px;
+  bottom: 12px;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(30px);
+  transform-origin: bottom right;
+  transition:
+    opacity 240ms ease-out,
+    transform 320ms var(--ease-soft);
+}
+
+.wastebasket[data-visible='true'] {
+  opacity: 1;
+}
+
+.basket-scene {
+  position: relative;
+  width: 190px;
+  height: 104px;
+  pointer-events: none;
+}
+
+/* 落篓 Q 弹回震：压扁 → 拉伸 → 吸附回正 */
+@keyframes basket-thump {
+  0% {
+    transform: scale(1, 1);
+  }
+  22% {
+    transform: scale(1.06, 0.92) translateY(3px);
+  }
+  48% {
+    transform: scale(0.97, 1.05) translateY(-2px);
+  }
+  72% {
+    transform: scale(1.02, 0.98);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+.basket-thump {
+  animation: basket-thump 440ms var(--ease-soft);
+  transform-origin: 78% 100%;
+}
+
+/* 双击倾倒：篓身轻倾 28°，纸团错峰收缩消散 */
+.wastebasket[data-emptying='true'] .basket-scene {
+  transform: rotate(28deg);
+  transform-origin: 78% 100%;
+  transition: transform 380ms var(--ease-soft);
+}
+
+.basket-body {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 88px;
+  height: 95px;
+  color: var(--basket-rim);
+  transition:
+    color 180ms ease-out,
+    filter 180ms ease-out;
+}
+
+/* 下拖过阈值：陶土高亮 + 柔光迎接 */
+.wastebasket[data-hot='true'] .basket-body {
+  color: #c48078;
+  filter: drop-shadow(0 0 10px rgb(196 128 120 / 0.45));
+}
+
+.basket-hit {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  width: 88px;
+  height: 95px;
+  padding: 0;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.wastebasket:not([data-visible='true']) .basket-hit {
+  pointer-events: none;
+}
+
+.basket-shadow {
+  position: absolute;
+  right: 2px;
+  bottom: -3px;
+  width: 84px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgb(var(--shadow-rgb) / 0.28), transparent 70%);
+}
+
+/* 纸团（侧视 22px）：圆心锚定布局点，overflow 新球从篓口滚落 */
+.basket-ball {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 2px 2px rgb(var(--shadow-rgb) / 0.25));
+}
+
+@keyframes ball-roll {
+  from {
+    transform: translate(calc(-50% + var(--roll-x, 0px)), calc(-50% + var(--roll-y, 0px))) rotate(-200deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+}
+
+.basket-ball-rolling {
+  animation: ball-roll 460ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@keyframes ball-dissolve {
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.3);
+  }
+}
+
+.ball-dissolve {
+  animation: ball-dissolve 360ms ease-out both;
+}
+
+/* 投递飞行层：transform 逐帧由 rAF 直写 */
+.toss-flight {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 80;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.toss-note {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 7px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 3px;
+  box-shadow: var(--shadow-warm-sm);
+}
+
+.toss-note span {
+  display: block;
+  height: 1.5px;
+  border-radius: 1px;
+  background: var(--border-hairline);
+}
+
+.toss-note span:last-child {
+  width: 62%;
+}
+
+/* 俯视舞台：深暖半透明遮罩 + 居中圆形篓口（藤编环 + 内壁景深） */
+.trash-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(30 22 15 / 0.62);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: fade-in var(--dur-base) ease-out both;
+}
+
+.topdown-rim {
+  position: relative;
+  width: min(82vw, 340px);
+  height: min(82vw, 340px);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 40%,
+    var(--bg-stack-1) 0%,
+    var(--bg-stack-2) 62%,
+    var(--bg-stack-3) 100%
+  );
+  box-shadow:
+    inset 0 12px 30px rgb(var(--shadow-rgb) / 0.38),
+    inset 0 -6px 14px rgb(var(--shadow-rgb) / 0.2),
+    0 0 0 10px var(--rim-band),
+    0 0 0 11px var(--rim-edge),
+    0 26px 60px -18px rgb(var(--shadow-rgb) / 0.55);
+  transition: box-shadow 220ms ease-out;
+  animation: modal-enter var(--dur-base) var(--ease-soft) both;
+}
+
+/* 藤编纹理环：repeating-conic 双色编织，mask 只留 10px 环带 */
+.topdown-rim::before {
+  content: '';
+  position: absolute;
+  inset: -10px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: repeating-conic-gradient(
+    from 0deg,
+    var(--rim-weave-a) 0deg 5deg,
+    var(--rim-weave-b) 5deg 10deg
+  );
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 11px), #000 calc(100% - 10px));
+  mask: radial-gradient(closest-side, transparent calc(100% - 11px), #000 calc(100% - 10px));
+}
+
+/* 拖出越界：圆环柔亮提示 */
+.topdown-rim[data-hot='true'] {
+  box-shadow:
+    inset 0 12px 30px rgb(var(--shadow-rgb) / 0.38),
+    inset 0 -6px 14px rgb(var(--shadow-rgb) / 0.2),
+    0 0 0 10px var(--rim-band),
+    0 0 0 11px var(--rim-edge),
+    0 0 36px 8px rgb(196 128 120 / 0.35),
+    0 26px 60px -18px rgb(var(--shadow-rgb) / 0.55);
+}
+
+.topdown-ball {
+  width: 30px;
+  height: 30px;
+  cursor: grab;
+  filter: drop-shadow(0 3px 3px rgb(var(--shadow-rgb) / 0.3));
+  transition: transform 200ms var(--ease-soft);
+}
+
+.topdown-ball:active {
+  cursor: grabbing;
+}
+
+/* 展开便签：极淡折痕纹理 + 棉纸颗粒，原地unfold / 折回 */
+.trash-centerer {
+  transform: translate(-50%, -50%);
+  perspective: 600px;
+}
+
+.trash-note {
+  width: min(76vw, 290px);
+  max-height: min(56vh, 420px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px 16px 16px;
+  background-color: var(--bg-surface);
+  background-image:
+    linear-gradient(115deg, transparent 46%, rgb(var(--shadow-rgb) / 0.05) 47%, transparent 49%),
+    linear-gradient(23deg, transparent 62%, rgb(var(--shadow-rgb) / 0.045) 63%, transparent 66%),
+    var(--grain-url);
+  background-size: auto, auto, 180px 180px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  box-shadow: var(--shadow-warm-lg);
+}
+
+@keyframes note-unfold {
+  from {
+    opacity: 0;
+    transform: scale(0.3) rotateX(50deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotateX(0deg);
+  }
+}
+
+@keyframes note-fold {
+  to {
+    opacity: 0;
+    transform: scale(0.3) rotateX(50deg);
+  }
+}
+
+.note-unfold {
+  animation: note-unfold 240ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  transform-origin: 50% 60%;
+}
+
+.note-fold {
+  animation: note-fold 170ms ease-out both;
+  transform-origin: 50% 60%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* 投递飞行由 JS 直接落篓；此处仅保留篓身/圆环的透明度与色彩提示 */
+  .basket-thump,
+  .basket-ball-rolling {
+    animation: none !important;
+  }
+
+  .wastebasket[data-emptying='true'] .basket-scene {
+    transform: none;
+  }
+}
+
+/* ---------- 书桌小宠物（Side B spec §3）：呼吸 / 步态 / 摇摆 / 摸头跳 / 啃食 / 睡眠 z ---------- */
+
+.pet-sprite {
+  display: block;
+  overflow: visible;
+}
+
+/* SVG 分组以自身包围盒为变换基准，transform-origin 百分比才生效 */
+.pet-sprite .pet-body,
+.pet-sprite .pet-tail,
+.pet-sprite .pet-head,
+.pet-sprite .pet-ear,
+.pet-sprite .pet-wing,
+.pet-sprite .pet-leg-a,
+.pet-sprite .pet-leg-b,
+.pet-sprite .pet-z,
+.pet-sprite .pet-note {
+  transform-box: fill-box;
+}
+
+/* 纸片贴纸：模切暖阴影 */
+.pet-style-sticker {
+  filter: drop-shadow(0 2px 3px rgb(var(--shadow-rgb) / 0.28));
+}
+
+@keyframes pet-breathe {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(1.035);
+  }
+}
+
+@keyframes pet-breathe-slow {
+  0%,
+  100% {
+    transform: translateY(4px) scaleY(0.9);
+  }
+  50% {
+    transform: translateY(4px) scaleY(0.93);
+  }
+}
+
+@keyframes pet-tail-wag {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  50% {
+    transform: rotate(8deg);
+  }
+}
+
+@keyframes pet-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1.6px);
+  }
+}
+
+@keyframes pet-gait-a {
+  0%,
+  100% {
+    transform: rotate(14deg);
+  }
+  50% {
+    transform: rotate(-14deg);
+  }
+}
+
+@keyframes pet-gait-b {
+  0%,
+  100% {
+    transform: rotate(-14deg);
+  }
+  50% {
+    transform: rotate(14deg);
+  }
+}
+
+@keyframes pet-sway {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  50% {
+    transform: rotate(6deg);
+  }
+}
+
+@keyframes pet-hop {
+  0%,
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+  30% {
+    transform: translateY(-7px) scaleY(1.04);
+  }
+  60% {
+    transform: translateY(0) scaleY(0.96);
+  }
+}
+
+@keyframes pet-munch {
+  0%,
+  100% {
+    transform: rotate(14deg) translateY(0);
+  }
+  50% {
+    transform: rotate(18deg) translateY(1.4px);
+  }
+}
+
+@keyframes pet-dangle {
+  0%,
+  100% {
+    transform: rotate(-5deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+}
+
+@keyframes pet-leg-dangle {
+  0%,
+  100% {
+    transform: rotate(10deg);
+  }
+  50% {
+    transform: rotate(-6deg);
+  }
+}
+
+@keyframes pet-z-float {
+  0% {
+    opacity: 0;
+    transform: translate(0, 4px) scale(0.7);
+  }
+  25% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(5px, -10px) scale(1.05);
+  }
+}
+
+@keyframes pet-note-float {
+  0% {
+    opacity: 0;
+    transform: translate(0, 3px) rotate(-6deg);
+  }
+  30% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(6px, -12px) rotate(8deg);
+  }
+}
+
+/* idle：轻呼吸 + 慢摆尾 */
+.pet-pose-idle .pet-body {
+  transform-origin: 50% 100%;
+  animation: pet-breathe 3.2s ease-in-out infinite;
+}
+.pet-pose-idle .pet-tail {
+  transform-origin: 20% 80%;
+  animation: pet-tail-wag 4s ease-in-out infinite;
+}
+
+/* walk：躯干微颠 + 前后腿交替步态 */
+.pet-pose-walk .pet-body {
+  transform-origin: 50% 100%;
+  animation: pet-bob 0.5s ease-in-out infinite;
+}
+.pet-pose-walk .pet-leg-a {
+  transform-origin: 50% 0%;
+  animation: pet-gait-a 0.5s ease-in-out infinite;
+}
+.pet-pose-walk .pet-leg-b {
+  transform-origin: 50% 0%;
+  animation: pet-gait-b 0.5s ease-in-out infinite;
+}
+.pet-pose-walk .pet-tail {
+  transform-origin: 20% 80%;
+  animation: pet-tail-wag 1.2s ease-in-out infinite;
+}
+
+/* groove：随黑胶左右摇摆 + 飘音符 */
+.pet-pose-groove .pet-body {
+  transform-origin: 50% 100%;
+  animation: pet-sway 0.9s ease-in-out infinite;
+}
+.pet-pose-groove .pet-tail {
+  transform-origin: 20% 80%;
+  animation: pet-tail-wag 0.9s ease-in-out infinite;
+}
+.pet-pose-groove .pet-note {
+  animation: pet-note-float 1.4s ease-in-out infinite;
+}
+
+/* happy：摸头弹跳 */
+.pet-pose-happy .pet-body {
+  transform-origin: 50% 100%;
+  animation: pet-hop 0.6s var(--ease-soft) infinite;
+}
+.pet-pose-happy .pet-tail {
+  transform-origin: 20% 80%;
+  animation: pet-tail-wag 0.5s ease-in-out infinite;
+}
+
+/* eat：低头啃食 */
+.pet-pose-eat .pet-head {
+  transform-origin: 20% 85%;
+  animation: pet-munch 0.4s ease-in-out infinite;
+}
+.pet-pose-eat .pet-body {
+  transform-origin: 50% 100%;
+  animation: pet-breathe 1.6s ease-in-out infinite;
+}
+
+/* sleep：蜷身缓呼吸 + 错峰 z */
+.pet-pose-sleep .pet-body {
+  transform-origin: 50% 100%;
+  animation: pet-breathe-slow 4s ease-in-out infinite;
+}
+.pet-pose-sleep .pet-tail {
+  transform-origin: 20% 80%;
+  transform: rotate(14deg);
+}
+.pet-pose-sleep .pet-z {
+  opacity: 0;
+  animation: pet-z-float 2.4s ease-in-out infinite;
+}
+.pet-pose-sleep .pet-z-2 {
+  animation-delay: 0.8s;
+}
+.pet-pose-sleep .pet-z-3 {
+  animation-delay: 1.6s;
+}
+
+/* drag：拎起微晃 + 四肢垂落 */
+.pet-pose-drag .pet-body {
+  transform-origin: 50% 0%;
+  animation: pet-dangle 0.9s ease-in-out infinite;
+}
+.pet-pose-drag .pet-leg-a,
+.pet-pose-drag .pet-leg-b {
+  transform-origin: 50% 0%;
+  animation: pet-leg-dangle 0.9s ease-in-out infinite;
+}
+.pet-pose-drag .pet-leg-b {
+  animation-delay: 0.15s;
+}
+.pet-pose-drag .pet-ear {
+  transform-origin: 50% 0%;
+  transform: rotate(6deg);
+}
+
+/* 丢纸团时好奇张望：头微抬转向右下 */
+.pet-sprite .pet-head {
+  transition: transform 240ms var(--ease-soft);
+}
+.pet-glance .pet-head {
+  transform-origin: 30% 75%;
+  transform: rotate(9deg);
+}
+.pet-glance .pet-ear {
+  transform-origin: 50% 100%;
+  transform: translateY(-1px);
+}
+
+/* 零食：落地轻弹 + 被啃食缩小的抖动 */
+@keyframes snack-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.7);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(1px) scale(1.05);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes snack-nibble {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    transform: scale(0.88) rotate(-4deg);
+  }
+}
+
+.pet-snack {
+  animation: snack-drop 260ms var(--ease-soft) both;
+}
+.pet-snack[data-eaten='true'] {
+  animation: snack-nibble 0.4s ease-in-out infinite;
+}
+
+/* 摸头飘心 / 音符上浮 */
+@keyframes pet-heart-float {
+  0% {
+    opacity: 0;
+    transform: translateY(0) scale(0.5);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-28px) scale(1);
+  }
+}
+
+.pet-heart {
+  animation: pet-heart-float 0.9s ease-out forwards;
+}
+
+/* 减弱动效：保留静态姿态与可见 z，去掉位移/循环动画 */
+@media (prefers-reduced-motion: reduce) {
+  .pet-sprite *,
+  .pet-heart,
+  .pet-snack {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .pet-pose-sleep .pet-body {
+    transform: translateY(4px) scaleY(0.9);
+  }
+
+  .pet-pose-sleep .pet-z,
+  .pet-pose-groove .pet-note {
+    opacity: 0.7;
+  }
+
+  .pet-glance .pet-head {
+    transform: rotate(9deg);
+  }
+}

@@ -3,11 +3,14 @@ import {
   Download,
   FileText,
   MoreHorizontal,
+  PawPrint,
   Search,
   Upload,
   X,
 } from 'lucide-react';
 import { PullCordSwitch } from './PullCordSwitch';
+import { PetNestPopover } from './PetNestPopover';
+import { getUnlockedSpecies, type PetSpecies, type PetState, type PetStyle } from '../lib/pets';
 import type { ViewMode } from '../types/journal';
 import type { Theme } from '../hooks/useTheme';
 
@@ -22,6 +25,11 @@ interface HeaderProps {
   onExportJson: () => void;
   onExportMarkdown: () => void;
   onImportFile: (file: File) => void;
+  petState: PetState;
+  entryCount: number;
+  onPetStyleChange: (style: PetStyle) => void;
+  onPetToggle: (species: PetSpecies) => void;
+  onPetFeed: () => void;
 }
 
 const ICON_BUTTON =
@@ -63,12 +71,23 @@ export function Header({
   onExportJson,
   onExportMarkdown,
   onImportFile,
+  petState,
+  entryCount,
+  onPetStyleChange,
+  onPetToggle,
+  onPetFeed,
 }: HeaderProps) {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [nestOpen, setNestOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const nestRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const importInputRef = useRef<HTMLInputElement>(null);
+
+  const unlocked = getUnlockedSpecies(entryCount);
+  const canFeed =
+    petState.snacks > 0 && petState.activeIds.some((id) => unlocked.includes(id));
 
   useEffect(() => {
     const onScroll = (): void => setScrolled(window.scrollY > 8);
@@ -99,6 +118,25 @@ export function Header({
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [menuOpen]);
+
+  useEffect(() => {
+    if (!nestOpen) return;
+    const onPointerDown = (event: PointerEvent): void => {
+      if (nestRef.current && !nestRef.current.contains(event.target as Node)) setNestOpen(false);
+    };
+    const onKeyDown = (event: globalThis.KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setNestOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [nestOpen]);
 
   const now = new Date();
   const dateLabel = `${now.getMonth() + 1}月${now.getDate()}日 · ${WEEKDAYS[now.getDay()]}`;
@@ -132,6 +170,29 @@ export function Header({
             <Search size={17} />
           </button>
           <PullCordSwitch theme={theme} onToggle={onToggleTheme} />
+          <div className="relative" ref={nestRef}>
+            <button
+              type="button"
+              onClick={() => setNestOpen((open) => !open)}
+              aria-haspopup="dialog"
+              aria-expanded={nestOpen}
+              aria-label="小宠窝"
+              className={`${ICON_BUTTON} ${nestOpen ? 'bg-subtle text-primary' : ''}`}
+            >
+              <PawPrint size={17} strokeWidth={1.5} />
+            </button>
+            {nestOpen && (
+              <PetNestPopover
+                state={petState}
+                entryCount={entryCount}
+                dark={theme === 'dark'}
+                canFeed={canFeed}
+                onStyleChange={onPetStyleChange}
+                onToggleActive={onPetToggle}
+                onFeed={onPetFeed}
+              />
+            )}
+          </div>
           <div className="relative" ref={menuRef}>
             <button
               type="button"

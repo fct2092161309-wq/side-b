@@ -36,8 +36,10 @@ interface CardStackProps {
   onExpand: () => void;
   /** 上拖松手 / ↑ → 切换置顶 */
   onTogglePin: (entry: JournalEntry) => void;
-  /** 下拖松手 / Delete → 移除（App 侧 5 秒撤销） */
+  /** 下拖松手 / Delete → 移除（App 侧抛物线投入废纸篓） */
   onDelete: (entry: JournalEntry) => void;
+  /** 下拖进度 0..1 实时上报（废纸篓预热）；松手 / 取消归 0 */
+  onDeleteDragProgress?: (p: number) => void;
   /** 前卡变化上报：收拢回堆叠时把这张放回最前 */
   onFrontChange: (entryId: string) => void;
 }
@@ -174,6 +176,7 @@ export function CardStack({
   onExpand,
   onTogglePin,
   onDelete,
+  onDeleteDragProgress,
   onFrontChange,
 }: CardStackProps) {
   const reducedMotion = useReducedMotion();
@@ -229,6 +232,23 @@ export function CardStack({
       },
     );
   }
+
+  /* 下拖删除进度上报：仅拖拽中按 downProgress 口径计算；松手 / 取消 / 回弹一律归 0 */
+  const deleteProgressCbRef = useRef(onDeleteDragProgress);
+  deleteProgressCbRef.current = onDeleteDragProgress;
+  useEffect(() => {
+    if (!onDeleteDragProgress) return;
+    let p = 0;
+    if (dragging && drag) {
+      const vertical = Math.abs(drag.dy) > Math.abs(drag.dx);
+      const height = dragRef.current.height || 340;
+      if (vertical && drag.dy > 0) {
+        p = Math.min(1, drag.dy / (height * DELETE_HEIGHT_RATIO));
+      }
+    }
+    onDeleteDragProgress(p);
+  }, [drag, dragging, onDeleteDragProgress]);
+  useEffect(() => () => deleteProgressCbRef.current?.(0), []);
 
   /* 双指实时缩放跟踪（与 usePinch 阈值触发并行，提供跟手预演） */
   const pinchTrackRef = useRef({ pointers: new Map<number, { x: number; y: number }>(), base: 0 });
