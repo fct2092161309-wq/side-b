@@ -231,9 +231,10 @@ export interface ResolvedTextSong {
 
 const CLAUSE_BOUNDARY_RE = /[。！？!?；;\n]/;
 const SENTENCE_SPLIT_RE = /[。！？!?；;，,\n：:]/;
-const BOOK_EXCLUSION_RE = /[看读追刷]|电影|综艺|书|剧|展/;
+const BOOK_EXCLUSION_RE = /[看读追刷]|电影|综艺|书|剧|展|听书|听播客|听课/;
 const LISTEN_EXCLUDED_RE = /听书|听播客|听课/g;
-const L3_VERB_SOURCE = '单曲循环|在听|循环|听了|BGM|耳机里';
+const L3_VERB_SOURCE =
+  '单曲循环|正在听|在听|听了|听着|听完|听到|想听|要听|听一首|放着|在放|正在放|播放|循环|BGM|耳机里';
 const NON_ARTIST_RE =
   /(?:一首|这首|那首|歌曲|单曲|新歌|专辑|分享|推荐|喜欢|电影|综艺|书|剧|循环|在听|听了|想听|要听|听到|听说|正在听|耳机|bgm|看了|读了|追了|刷了|在读|在看|在追|在刷|今天|昨天|今晚|昨晚|最近|早上|上午|下午|晚上|刚才|刚刚|突然|忽然|想到|想起|关于|写着|写了|写|播放|在放|放着|打开|搜索|搜|找)/i;
 
@@ -277,7 +278,7 @@ const TRAD_TO_SIMP_PAIRS = `
 簾帘 斂敛 臉脸 練练 煉炼 戀恋 鏈链 糧粮 涼凉 兩两 輛辆 諒谅 療疗 遼辽 獵猎 臨临
 鄰邻 鱗鳞 靈灵 嶺岭 領领 鈴铃 齡龄 瀏浏 劉刘 龍龙 聾聋 籠笼 壟垄 攏拢 樓楼 盧卢
 蘆芦 顱颅 爐炉 虜虏 魯鲁 擼撸 錄录 陸陆 驢驴 呂吕 鋁铝 侶侣 屢屡 縷缕 慮虑 濾滤
-綠绿 攣挛 巒峦 攬揽 纜缆 亂乱 掄抡 輪轮 論论 蘿萝 邏逻 鑼锣 騾骡 羅罗 絡络 媽妈
+綠绿 攣挛 巒峦 攬揽 纜缆 亂乱 倫伦 掄抡 輪轮 論论 傑杰 張张 趙赵 鄭郑 黃黄 澤泽 譚谭 鍾钟 瑋玮 蘿萝 邏逻 鑼锣 騾骡 羅罗 絡络 媽妈
 瑪玛 碼码 螞蚂 馬马 罵骂 嗎吗 買买 麥麦 賣卖 邁迈 脈脉 饅馒 蠻蛮 滿满 貓猫 錨锚
 鉚铆 貿贸 麼么 麽么 沒没 黴霉 門门 悶闷 們们 夢梦 謎谜 彌弥 覓觅 綿绵 麵面 麪面
 廟庙 滅灭 憫悯 閩闽 鳴鸣 銘铭 謬谬 謀谋 畝亩 鉬钼 納纳 鈉钠 難难 撓挠 腦脑 惱恼
@@ -397,7 +398,10 @@ function artistFromPrefix(rawPrefix: string): string | undefined {
   if (!seg) return undefined;
   const lastClose = seg.lastIndexOf('》');
   if (lastClose >= 0) seg = seg.slice(lastClose + 1);
-  const markerRe = /单曲循环|在听|正在听|循环|听了|耳机里|BGM|分享|推荐|喜欢|听/gi;
+  const markerRe = new RegExp(
+    `${L3_VERB_SOURCE}|分享|推荐|喜欢|听`,
+    'gi',
+  );
   let lastEnd = -1;
   for (const matched of seg.matchAll(markerRe)) {
     if (matched.index !== undefined) lastEnd = matched.index + matched[0].length;
@@ -536,6 +540,51 @@ function extractVerbCandidate(text: string): PositionedCandidate | undefined {
   return undefined;
 }
 
+/** Fallback A：未被观看/阅读类语境排斥的《X》作为 L3 候选（需在线精确匹配） */
+function extractLooseBookCandidate(
+  text: string,
+): TextSongCandidate | undefined {
+  const bookRe = /《\s*([^》\n]+?)\s*》/g;
+  let match: RegExpExecArray | null;
+  while ((match = bookRe.exec(text)) !== null) {
+    const title = match[1].trim();
+    if (!hasContentChars(title)) continue;
+    if (isExcludedBookTitle(text, match.index)) continue;
+    return { layer: 'L3', title };
+  }
+  return undefined;
+}
+
+const FALLBACK_PROSE_PREFIX_RE =
+  /^(?:今天|昨天|明天|刚|看完|看了|在看|读完|读了|在读|买了|吃了|去了|睡了|起床|上班|下班|开会|打卡|听书|听播客|听课)/;
+const FALLBACK_SENTENCE_PUNCT_RE = /[。！？!?；;，,]/;
+const FALLBACK_DATE_RE =
+  /^(?:\d{4}\s*[-—–/.]\s*\d{1,2}|\d{1,2}\s*[-—–/.]\s*\d{1,2}|\d{1,2}[:：]\d{2}|\d{4}\s*年\s*\d{1,2}\s*月(?:\s*\d{1,2}\s*[日号])?|\d{1,2}\s*月\s*\d{1,2}\s*[日号])/;
+const FALLBACK_URL_RE = /https?:\/\/|www\./i;
+const FALLBACK_EXCLUDED_LISTEN_RE = /听书|听播客|听课/;
+
+/** Fallback B：独立短行裸歌名 / 「歌手 歌名」 */
+function extractStandaloneLineCandidate(
+  text: string,
+): TextSongCandidate | undefined {
+  for (const rawLine of text.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    const charCount = Array.from(line).length;
+    if (charCount > 18) continue;
+    if (!hasLetter(line)) continue;
+    if (FALLBACK_URL_RE.test(line)) continue;
+    if (FALLBACK_DATE_RE.test(line)) continue;
+    if (/^#/.test(line)) continue;
+    if (FALLBACK_SENTENCE_PUNCT_RE.test(line)) continue;
+    if (FALLBACK_PROSE_PREFIX_RE.test(line)) continue;
+    if (/[《》]/.test(line)) continue;
+    if (FALLBACK_EXCLUDED_LISTEN_RE.test(line)) continue;
+    return { layer: 'L3', title: line };
+  }
+  return undefined;
+}
+
 function finalizeCandidate(candidate: TextSongCandidate): TextSongCandidate {
   const level = candidate.layer === 'L1' ? 1 : candidate.layer === 'L2' ? 2 : 3;
   Object.defineProperties(candidate, {
@@ -582,7 +631,15 @@ export function extractTextSongCandidate(
   }
   if (verbCandidate) return finalizeCandidate(verbCandidate.candidate);
 
-  // L4：孤立《X》或没有任何合法语境，不自动挂歌
+  // Fallback A：非排除《X》（quoted 缺省，仅在线精确匹配）
+  const looseBookCandidate = extractLooseBookCandidate(text);
+  if (looseBookCandidate) return finalizeCandidate(looseBookCandidate);
+
+  // Fallback B：独立短行裸歌名
+  const standaloneLineCandidate = extractStandaloneLineCandidate(text);
+  if (standaloneLineCandidate) return finalizeCandidate(standaloneLineCandidate);
+
+  // L4：没有任何合法语境，不自动挂歌
   return null;
 }
 
@@ -610,8 +667,24 @@ export async function resolveTextSong(
   if (candidate.layer === 'L3') {
     const results = await searchSongsOnline(candidate.title, signal);
     const target = normalizeSongTitle(candidate.title);
+    const tokens = candidate.title.trim().split(/\s+/).filter(Boolean);
+    const tokenPairs: Array<[string, string]> = [];
+    if (tokens.length === 2) {
+      const first = normalizeSongTitle(tokens[0]);
+      const second = normalizeSongTitle(tokens[1]);
+      if (first && second) tokenPairs.push([first, second]);
+    }
     const matches = results.filter(
-      (item) => normalizeSongTitle(item.title) === target,
+      (item) => {
+        const itemTitle = normalizeSongTitle(item.title);
+        if (itemTitle === target) return true;
+        const itemArtist = normalizeSongTitle(item.artist ?? '');
+        return tokenPairs.some(
+          ([first, second]) =>
+            (itemTitle === first && itemArtist === second) ||
+            (itemTitle === second && itemArtist === first),
+        );
+      },
     );
     const matched =
       matches.find((item) => !isNonStudioSuggestion(item)) ?? matches[0];

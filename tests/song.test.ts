@@ -727,6 +727,69 @@ describe('extractTextSongCandidate · Opus L1-L4 验收清单', () => {
     });
   });
 
+  it('L3 扩展动词：正在听/想听/要听/听完/听到/听着/听一首/放着/在放/正在放/播放', () => {
+    expect(extractTextSongCandidate('正在听红豆')).toEqual({
+      layer: 'L3',
+      title: '红豆',
+    });
+    expect(extractTextSongCandidate('想听大风吹')).toEqual({
+      layer: 'L3',
+      title: '大风吹',
+    });
+    expect(extractTextSongCandidate('想听晴天')).toEqual({
+      layer: 'L3',
+      title: '晴天',
+    });
+    expect(extractTextSongCandidate('要听红豆')).toEqual({
+      layer: 'L3',
+      title: '红豆',
+    });
+    expect(extractTextSongCandidate('听完《夜曲》')).toEqual({
+      layer: 'L3',
+      title: '夜曲',
+      quoted: true,
+    });
+    expect(extractTextSongCandidate('我想听《夜曲》')).toEqual({
+      layer: 'L3',
+      title: '夜曲',
+      quoted: true,
+    });
+    expect(extractTextSongCandidate('听到晴天')).toEqual({
+      layer: 'L3',
+      title: '晴天',
+    });
+    expect(extractTextSongCandidate('听着夜曲')).toEqual({
+      layer: 'L3',
+      title: '夜曲',
+    });
+    expect(extractTextSongCandidate('听一首晴天')).toEqual({
+      layer: 'L3',
+      title: '晴天',
+    });
+    expect(extractTextSongCandidate('放着晴天')).toEqual({
+      layer: 'L3',
+      title: '晴天',
+    });
+    expect(extractTextSongCandidate('在放晴天')).toEqual({
+      layer: 'L3',
+      title: '晴天',
+    });
+    expect(extractTextSongCandidate('正在放晴天')).toEqual({
+      layer: 'L3',
+      title: '晴天',
+    });
+    expect(extractTextSongCandidate('播放晴天')).toEqual({
+      layer: 'L3',
+      title: '晴天',
+    });
+    // 新动词同样与 L2 歌手前缀兼容
+    expect(extractTextSongCandidate('正在放周杰伦的《晴天》')).toEqual({
+      layer: 'L2',
+      title: '晴天',
+      artist: '周杰伦',
+    });
+  });
+
   it('L3 排除听书 / 听播客 / 听课，绝不误触发“听”动词', () => {
     expect(extractTextSongCandidate('我在听书《三体》')).toBeNull();
     expect(extractTextSongCandidate('我在听播客《故事》')).toBeNull();
@@ -736,15 +799,64 @@ describe('extractTextSongCandidate · Opus L1-L4 验收清单', () => {
     expect(extractTextSongCandidate('听书 - 单田芳')).toBeNull();
   });
 
-  it('L4 孤立《X》无语境不自动挂', () => {
-    expect(extractTextSongCandidate('《夜曲》')).toBeNull();
-    expect(extractTextSongCandidate('今天突然想到《夜曲》')).toBeNull();
-    expect(extractTextSongCandidate('突然想到《夜曲》')).toBeNull();
-    expect(extractTextSongCandidate('我在写《夜曲》')).toBeNull();
-    expect(extractTextSongCandidate('听完《夜曲》')).toBeNull();
-    expect(extractTextSongCandidate('我想听《夜曲》')).toBeNull();
+  it('Fallback A：非排除《X》返回 L3 候选，quoted 缺省（仅在线精确匹配）', () => {
+    expect(extractTextSongCandidate('《夜曲》')).toEqual({
+      layer: 'L3',
+      title: '夜曲',
+    });
+    expect(extractTextSongCandidate('《晴天》')).toEqual({
+      layer: 'L3',
+      title: '晴天',
+    });
+    expect(extractTextSongCandidate('今天突然想到《夜曲》')).toEqual({
+      layer: 'L3',
+      title: '夜曲',
+    });
+    expect(extractTextSongCandidate('突然想到《夜曲》')).toEqual({
+      layer: 'L3',
+      title: '夜曲',
+    });
+    expect(extractTextSongCandidate('我在写《夜曲》')).toEqual({
+      layer: 'L3',
+      title: '夜曲',
+    });
+  });
+
+  it('Fallback B：独立短行裸歌名与「歌手 歌名」', () => {
+    expect(extractTextSongCandidate('晴天')).toEqual({
+      layer: 'L3',
+      title: '晴天',
+    });
+    expect(extractTextSongCandidate('  夜曲  ')).toEqual({
+      layer: 'L3',
+      title: '夜曲',
+    });
+    expect(extractTextSongCandidate('周杰伦 晴天')).toEqual({
+      layer: 'L3',
+      title: '周杰伦 晴天',
+    });
+    expect(extractTextSongCandidate('今天下雨了\n晴天\n第二行')).toEqual({
+      layer: 'L3',
+      title: '晴天',
+    });
+  });
+
+  it('Fallback B 拒绝空行、纯数字、日期、URL、#tag、句子标点与散文前缀', () => {
     expect(extractTextSongCandidate('')).toBeNull();
     expect(extractTextSongCandidate('   ')).toBeNull();
+    expect(extractTextSongCandidate('12345')).toBeNull();
+    expect(extractTextSongCandidate('2026-12-26')).toBeNull();
+    expect(extractTextSongCandidate('2026年12月26日')).toBeNull();
+    expect(extractTextSongCandidate('12月26日')).toBeNull();
+    expect(extractTextSongCandidate('08:30')).toBeNull();
+    expect(extractTextSongCandidate('https://example.com/a-b')).toBeNull();
+    expect(extractTextSongCandidate('#日常')).toBeNull();
+    expect(extractTextSongCandidate('今天天气不错，出门散步')).toBeNull();
+    expect(extractTextSongCandidate('今天天气不错')).toBeNull();
+    expect(extractTextSongCandidate('刚下班')).toBeNull();
+    expect(extractTextSongCandidate('外面风很大，我们回家')).toBeNull();
+    expect(extractTextSongCandidate('我在听播客')).toBeNull();
+    expect(extractTextSongCandidate('听了听课')).toBeNull();
   });
 
   it('同分句排斥：看/读/追/刷/电影/书/剧/综艺/展 前 6 字内不识别', () => {
@@ -1023,13 +1135,130 @@ describe('resolveTextSong', () => {
     expect(await resolveTextSong('今天循环夜曲')).toBeNull();
   });
 
-  it('L4 孤立《X》不请求网络直接返回 null', async () => {
+  it('Fallback A《夜曲》仅在线精确匹配：命中返回，离线/未命中返回 null', async () => {
+    const fetchMock = stubFetch(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        results: [{ trackName: '夜曲', artistName: '周杰伦' }],
+      }),
+    }) as unknown as Response);
+    const result = await resolveTextSong('《夜曲》');
+    expect(result?.song).toEqual({ title: '夜曲', artist: '周杰伦' });
+    expect(result?.alternatives).toHaveLength(1);
+    const [calledUrl] = fetchMock.mock.calls[0] as [string, unknown];
+    expect(calledUrl).toContain(`term=${encodeURIComponent('夜曲')}`);
+
+    stubFetch(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        results: [{ trackName: '晴天', artistName: '周杰伦' }],
+      }),
+    }) as unknown as Response);
+    await expect(resolveTextSong('《夜曲》')).resolves.toBeNull();
+
+    stubFetch(async () => {
+      throw new Error('offline');
+    });
+    await expect(resolveTextSong('《夜曲》')).resolves.toBeNull();
+  });
+
+  it('裸歌名晴天与 正在听红豆 / 想听大风吹 在线精确匹配', async () => {
+    const fetchMock = stubFetch(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        results: [{ trackName: '晴天', artistName: '周杰伦' }],
+      }),
+    }) as unknown as Response);
+    const bare = await resolveTextSong('晴天');
+    expect(bare?.song).toEqual({ title: '晴天', artist: '周杰伦' });
+    const [calledUrl] = fetchMock.mock.calls[0] as [string, unknown];
+    expect(calledUrl).toContain(`term=${encodeURIComponent('晴天')}`);
+
+    stubFetch(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        results: [{ trackName: '紅豆', artistName: '王菲' }],
+      }),
+    }) as unknown as Response);
+    const listening = await resolveTextSong('正在听红豆');
+    expect(listening?.song).toEqual({ title: '紅豆', artist: '王菲' });
+
+    stubFetch(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        results: [{ trackName: '大风吹', artistName: '王赫野' }],
+      }),
+    }) as unknown as Response);
+    const want = await resolveTextSong('想听大风吹');
+    expect(want?.song).toEqual({ title: '大风吹', artist: '王赫野' });
+  });
+
+  it('「周杰伦 晴天」两段 token 双向匹配', async () => {
+    const fetchMock = stubFetch(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        results: [
+          {
+            trackName: '晴天',
+            artistName: '周杰伦',
+            previewUrl: 'https://audio.example.com/q.m4a',
+          },
+          { trackName: '七里香', artistName: '周杰伦' },
+        ],
+      }),
+    }) as unknown as Response);
+    const result = await resolveTextSong('周杰伦 晴天');
+    expect(result?.song).toEqual({
+      title: '晴天',
+      artist: '周杰伦',
+      previewUrl: 'https://audio.example.com/q.m4a',
+    });
+    expect(result?.alternatives).toHaveLength(2);
+    const [calledUrl] = fetchMock.mock.calls[0] as [string, unknown];
+    expect(calledUrl).toContain(`term=${encodeURIComponent('周杰伦 晴天')}`);
+
+    stubFetch(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        results: [{ trackName: '晴天', artistName: '周杰伦' }],
+      }),
+    }) as unknown as Response);
+    const reversed = await resolveTextSong('晴天 周杰伦');
+    expect(reversed?.song).toEqual({ title: '晴天', artist: '周杰伦' });
+  });
+
+  it('裸歌名 / 歌手 歌名离线返回 null（不回退本地歌名）', async () => {
+    stubFetch(async () => {
+      throw new Error('offline');
+    });
+    await expect(resolveTextSong('晴天')).resolves.toBeNull();
+    await expect(resolveTextSong('周杰伦 晴天')).resolves.toBeNull();
+  });
+
+  it('排除项与普通句子不请求网络直接返回 null', async () => {
     const fetchMock = stubFetch(async () => ({
       ok: true,
       status: 200,
       json: async () => ({ results: [] }),
     }) as unknown as Response);
-    expect(await resolveTextSong('《夜曲》')).toBeNull();
+    for (const input of [
+      '看完《花样年华》',
+      '在读《百年孤独》',
+      '我在听书《三体》',
+      '我在听播客《故事》',
+      '我在听课《高数》',
+      '听书 - 单田芳',
+      '今天天气不错，出门散步',
+    ]) {
+      await expect(resolveTextSong(input)).resolves.toBeNull();
+    }
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
