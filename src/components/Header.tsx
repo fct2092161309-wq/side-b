@@ -4,13 +4,12 @@ import {
   FileText,
   Layers,
   LayoutGrid,
-  Moon,
   MoreHorizontal,
   Search,
-  Sun,
   Upload,
   X,
 } from 'lucide-react';
+import { PullCordSwitch } from './PullCordSwitch';
 import type { ViewMode } from '../types/journal';
 import type { Theme } from '../hooks/useTheme';
 
@@ -61,7 +60,7 @@ function MenuItem({
   );
 }
 
-/** 极简顶栏（Side B spec §2）：Side B · B面 字标 + 搜索 / 叠展滑块 / 主题 / 更多 四个克制纯图标控件 */
+/** 极简顶栏（Side B spec §2）：Side B · B面 字标 + 搜索 / 叠展滑块 / 主题拉绳 / 更多 */
 export function Header({
   view,
   onViewChange,
@@ -172,14 +171,7 @@ export function Header({
               </button>
             ))}
           </div>
-          <button
-            type="button"
-            onClick={onToggleTheme}
-            aria-label={theme === 'dark' ? '切换为浅色主题' : '切换为深色主题'}
-            className={ICON_BUTTON}
-          >
-            {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
-          </button>
+          <PullCordSwitch theme={theme} onToggle={onToggleTheme} />
           <div className="relative" ref={menuRef}>
             <button
               type="button"

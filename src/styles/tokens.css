@@ -47,33 +47,33 @@
 }
 
 html.dark {
-  --bg-canvas: #171310;
-  --bg-surface: #231d18;
-  --bg-composer: #1d1814;
-  --bg-stack-1: #1e1915;
-  --bg-stack-2: #1a1512;
-  --bg-stack-3: #16120f;
-  --bg-subtle: #2e261f;
-  --border-hairline: #3c3229;
-  --border-focus: #8a7663;
-  --text-primary: #f3e9dc;
-  --text-secondary: #b7a593;
-  --text-muted: #847261;
-  --accent-bg: #e8d7c3;
-  --accent-fg: #1a1410;
+  --bg-canvas: #11100f;
+  --bg-surface: #292521;
+  --bg-composer: #191715;
+  --bg-stack-1: #23201c;
+  --bg-stack-2: #1d1a17;
+  --bg-stack-3: #181614;
+  --bg-subtle: #332e28;
+  --border-hairline: #39332c;
+  --border-focus: #8a7662;
+  --text-primary: #f4ece1;
+  --text-secondary: #bfb2a3;
+  --text-muted: #8c7f70;
+  --accent-bg: #ede1d0;
+  --accent-fg: #181512;
   --danger: #c98a87;
 
   --shadow-rgb: 6 4 2;
-  /* 深色：顶部微弱余烬暖光 */
+  /* 深色：顶部柔和台灯暖光晕（丝绒暖黑曜石，Task 12 spec §3） */
   --canvas-wash: radial-gradient(
     120% 520px at 50% -160px,
-    rgb(158 92 46 / 0.13) 0%,
-    rgb(120 70 36 / 0.06) 45%,
-    transparent 75%
+    rgb(214 148 84 / 0.10) 0%,
+    rgb(156 102 56 / 0.04) 46%,
+    transparent 76%
   );
   --sheen-color: rgb(255 226 190 / 0.07);
 
   /* 深色：颗粒更克制，唇边化作微弱余烬高光 */
   --grain-opacity: 0.025;
-  --card-top-sheen: rgb(255 236 210 / 0.05);
+  --card-top-sheen: rgb(255 234 206 / 0.08);
 }

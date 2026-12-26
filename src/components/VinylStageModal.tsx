@@ -83,7 +83,7 @@ function StagePhoto({ imageId }: { imageId: string }) {
  * 「左大黑胶 + 右便签纸」沉浸听歌舞台（Side B spec §4）：
  * - FLIP 共享元素进退场：卡片小黑胶 [data-vinyl-id] / 正文 [data-note-id] 飞入，
  *   便签晚黑胶 80ms；退场原路收回；减弱动效改 150ms 淡入淡出；
- * - 黑胶 clamp(260px, 36vw, 440px)，从封套向右滑出 40% 朝向便签；
+ * - 黑胶 clamp(200px, min(27vw, 44vh), 340px)，从封套向右滑出 64% 朝向便签；
  *   圆心标裁自封面（离线 coverImageId 优先）+ 2% 针孔，固定不转的 conic 高光；
  * - 3px 暖铜唱臂：playing 落盘，其余抬起；stopping 1.2s 减速停稳；
  * - 棉纸便签 -0.6° 微倾 + 顶缘心情色条 + 右下微翘阴影，双击进编辑；
@@ -186,7 +186,7 @@ export function VinylStageModal({ entry, onClose, onEdit, onOpenImages }: VinylS
 
     if (disc) {
       disc.style.transition = 'none';
-      disc.style.transform = 'translateX(-34%)';
+      disc.style.transform = 'translateX(-54%)';
     }
 
     void rootRef.current?.offsetWidth; // 强制重排，提交起始帧
@@ -398,7 +398,7 @@ export function VinylStageModal({ entry, onClose, onEdit, onOpenImages }: VinylS
       {/* 暖色半透明底 ~0.72，模糊 ≤ 8px */}
       <div aria-hidden data-stage-backdrop data-closing={closing || undefined} className="stage-backdrop absolute inset-0" />
       <div ref={layoutRef} className="stage-layout relative" data-shrunk={shrunk || undefined}>
-        {/* 左：封套 + 滑出 40% 的大黑胶 + 3px 暖铜唱臂 */}
+        {/* 左：封套 + 滑出 64% 的大黑胶 + 3px 暖铜唱臂 */}
         <div ref={turntableRef} className="stage-turntable stage-player" data-phase={phase}>
           <div className="stage-vinyl-scaler">
             <div

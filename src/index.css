@@ -313,6 +313,11 @@ body::after {
   border-color: var(--border-focus);
 }
 
+/* 深色作曲卡：聚焦升至 #211e1b（Task 12 spec §3），亮于画布、低于前景主卡 */
+html.dark .composer-card:focus-within {
+  background-color: #211e1b;
+}
+
 .composer-card[data-mood='true'] {
   border-color: color-mix(in srgb, var(--mood-color) 35%, var(--border-hairline));
   box-shadow: 0 12px 36px -20px color-mix(in srgb, var(--mood-color) 60%, transparent);
@@ -633,7 +638,7 @@ html.dark .vinyl-tonearm {
 }
 
 .stage-layout {
-  --vinyl-d: clamp(220px, min(30vw, 46vh), 380px);
+  --vinyl-d: clamp(200px, min(27vw, 44vh), 340px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -657,10 +662,10 @@ html.dark .vinyl-tonearm {
   transition: transform 260ms var(--ease-soft);
 }
 
-/* 黑胶从方形封套向右滑出约 40% 直径，靠近右侧便签（预留唱臂右侧安全空间） */
+/* 黑胶从方形封套向右滑出约 64% 直径：圆心标 / 针孔 / 沟槽完整露出（Task 12 spec §1） */
 .stage-vinyl-group {
   position: relative;
-  width: calc(var(--vinyl-d) * 1.44);
+  width: calc(var(--vinyl-d) * 1.66);
   height: var(--vinyl-d);
   cursor: default;
 }
@@ -671,7 +676,7 @@ html.dark .vinyl-tonearm {
 
 .stage-disc {
   position: absolute;
-  left: calc(var(--vinyl-d) * 0.4);
+  left: calc(var(--vinyl-d) * 0.64);
   top: 0;
   z-index: 1;
   width: var(--vinyl-d);
@@ -692,6 +697,19 @@ html.dark .vinyl-tonearm {
     transparent 1px 3px
   );
   box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.5);
+}
+
+/* 深色黑胶：更深邃漆黑碟面 + 暖银边缘反光，深色卡片上通透分明（Task 12 spec §3） */
+html.dark .vinyl-disc-spin {
+  background-color: #0c0b0a;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 235 210 / 0.14),
+    0 1px 3px rgb(0 0 0 / 0.5);
+}
+
+html.dark .stage-disc-rotor {
+  background-color: #0c0b0a;
+  box-shadow: inset 0 0 0 1px rgb(255 235 210 / 0.14);
 }
 
 /* 固定不随碟片旋转的 conic 斜角高光（真实反光） */
@@ -776,7 +794,7 @@ html.dark .stage-sleeve-b {
 /* 3px 暖铜唱臂 + 圆形支点底座：playing 落盘，其余抬起 */
 .stage-tonearm {
   position: absolute;
-  left: calc(var(--vinyl-d) * 0.92);
+  left: calc(var(--vinyl-d) * 1.18);
   top: calc(var(--vinyl-d) * -0.06);
   z-index: 3;
   width: calc(var(--vinyl-d) * 0.5);
@@ -802,7 +820,7 @@ html.dark .stage-tonearm {
   display: flex;
   align-items: center;
   gap: 6px;
-  max-width: calc(var(--vinyl-d) * 1.44);
+  max-width: calc(var(--vinyl-d) * 1.66);
   margin-top: 18px;
   transition: opacity 200ms ease-out;
   text-shadow: 0 1px 6px rgb(15 10 6 / 0.45);
@@ -814,7 +832,7 @@ html.dark .stage-tonearm {
 
 .stage-track-artist {
   color: rgb(232 218 200 / 0.72);
-  max-width: 45%;
+  min-width: 0;
 }
 
 .stage-track-link {
@@ -942,7 +960,7 @@ html.dark .stage-tonearm {
 /* 移动端：黑胶在上 ~38vh，便签在下可滚；下滚收缩为 ~64px 顶条 */
 @media (max-width: 767px) {
   .stage-layout {
-    --vinyl-d: min(52vw, 22vh);
+    --vinyl-d: min(44vw, 21vh);
     flex-direction: column;
     align-items: stretch;
     justify-content: flex-start;
@@ -980,6 +998,94 @@ html.dark .stage-tonearm {
     max-height: none;
     margin: 12px 14px 14px;
   }
+}
+
+/* ---------- 台灯小拉绳主题开关（Task 12 spec §2） ---------- */
+
+/* 拉绳总成：自顶栏上缘垂下，transform 由 PullCordSwitch 直写（旋转微晃） */
+.pull-cord-assembly {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 11px;
+  margin-left: -5.5px;
+  transform-origin: top center;
+  will-change: transform;
+}
+
+/* 1.5px 垂直拉绳：scaleY 实时伸长（合成器友好，不触发整页布局） */
+.pull-cord-line {
+  width: 1.5px;
+  height: 34px;
+  border-radius: 0 0 1px 1px;
+  background-color: #5b4636;
+  transform-origin: top center;
+  will-change: transform;
+}
+
+html.dark .pull-cord-line {
+  background-color: #a8815a;
+}
+
+.pull-cord-pendant {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  will-change: transform;
+}
+
+/* 极细金属环：衔接拉绳与拉珠 */
+.pull-cord-ring {
+  width: 5px;
+  height: 4px;
+  margin-bottom: -1px;
+  border: 1px solid rgb(122 98 72 / 0.85);
+  border-bottom: none;
+  border-radius: 3px 3px 0 0;
+}
+
+html.dark .pull-cord-ring {
+  border-color: rgb(201 162 115 / 0.85);
+}
+
+/* 11×13 水滴拉珠：浅色核桃木 / 深色暖琥珀象牙微发光 */
+.pull-cord-bead {
+  width: 11px;
+  height: 13px;
+  border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+  background: radial-gradient(circle at 35% 28%, #b18a63, #8a6547 58%, #6d4e36);
+  box-shadow:
+    inset 0 1px 1px rgb(255 240 214 / 0.35),
+    0 1px 3px rgb(var(--shadow-rgb) / 0.35);
+  transition:
+    filter 160ms ease-out,
+    box-shadow 160ms ease-out;
+}
+
+html.dark .pull-cord-bead {
+  background: radial-gradient(circle at 35% 28%, #f7e8ca, #e9c99c 58%, #d3a978);
+  box-shadow:
+    inset 0 1px 1px rgb(255 248 232 / 0.6),
+    0 0 8px rgb(240 190 120 / 0.3),
+    0 1px 3px rgb(0 0 0 / 0.45);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pull-cord-btn:hover .pull-cord-bead {
+    filter: brightness(1.08);
+  }
+}
+
+/* 已到档位：拉珠微亮提示（松手即切换） */
+.pull-cord-bead[data-armed='true'] {
+  filter: brightness(1.14);
+  box-shadow:
+    inset 0 1px 1px rgb(255 248 232 / 0.5),
+    0 0 0 3px rgb(214 148 84 / 0.16),
+    0 0 12px 2px rgb(255 196 120 / 0.45);
 }
 
 /* ---------- 全窗口图片落区 ---------- */
