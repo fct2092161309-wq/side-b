@@ -577,10 +577,6 @@ export default function App() {
     <div className="min-h-dvh">
       <Header
         view={view}
-        onViewChange={(next) => {
-          if (next === 'spread') expandView();
-          else gather();
-        }}
         theme={theme}
         onToggleTheme={toggleTheme}
         searchOpen={searchOpen}

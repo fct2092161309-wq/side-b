@@ -2,8 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Download,
   FileText,
-  Layers,
-  LayoutGrid,
   MoreHorizontal,
   Search,
   Upload,
@@ -15,7 +13,6 @@ import type { Theme } from '../hooks/useTheme';
 
 interface HeaderProps {
   view: ViewMode;
-  onViewChange: (view: ViewMode) => void;
   theme: Theme;
   onToggleTheme: () => void;
   searchOpen: boolean;
@@ -31,12 +28,6 @@ const ICON_BUTTON =
   'rounded-full p-2 text-secondary transition-colors duration-200 hover:bg-subtle hover:text-primary disabled:pointer-events-none disabled:opacity-35';
 
 const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'] as const;
-
-/** 纯图标两态滑块：叠 ⇄ 展（无文字，平滑滑动切换） */
-const VIEW_OPTIONS: Array<{ mode: ViewMode; label: string; icon: typeof Layers }> = [
-  { mode: 'stack', label: '堆叠视图', icon: Layers },
-  { mode: 'spread', label: '展开视图', icon: LayoutGrid },
-];
 
 function MenuItem({
   icon: Icon,
@@ -60,10 +51,9 @@ function MenuItem({
   );
 }
 
-/** 极简顶栏（Side B spec §2）：Side B · B面 字标 + 搜索 / 叠展滑块 / 主题拉绳 / 更多 */
+/** 极简顶栏：Side B · B面 字标 + 搜索 / 台灯小拉绳 / 更多 */
 export function Header({
   view,
-  onViewChange,
   theme,
   onToggleTheme,
   searchOpen,
@@ -131,7 +121,7 @@ export function Header({
           <span className="text-meta text-muted/60">B面</span>
           <span className="hidden text-meta tabular-nums text-muted sm:inline">{dateLabel}</span>
         </div>
-        <div className="ml-auto flex items-center gap-0.5">
+        <div className="ml-auto flex items-center gap-1">
           <button
             type="button"
             onClick={() => onSearchOpenChange(!searchOpen)}
@@ -141,36 +131,6 @@ export function Header({
           >
             <Search size={17} />
           </button>
-          <div
-            className="relative mx-1 flex h-8 w-[68px] items-center rounded-full bg-subtle p-0.5"
-            role="group"
-            aria-label="视图切换"
-          >
-            <span
-              aria-hidden
-              className="absolute bottom-0.5 left-0.5 top-0.5 w-[calc(50%-2px)] rounded-full bg-surface shadow-sm transition-transform duration-[240ms] ease-soft"
-              style={{ transform: view === 'spread' ? 'translateX(100%)' : 'translateX(0)' }}
-            />
-            {VIEW_OPTIONS.map(({ mode, label, icon: Icon }) => (
-              <button
-                key={mode}
-                type="button"
-                onClick={() => onViewChange(mode)}
-                aria-pressed={view === mode}
-                aria-label={label}
-                className={`relative z-10 flex h-7 flex-1 items-center justify-center rounded-full transition-all duration-[240ms] ease-soft ${
-                  view === mode ? 'text-primary' : 'text-muted hover:text-secondary'
-                }`}
-              >
-                <Icon
-                  size={14}
-                  className={`transition-transform duration-[240ms] ease-soft ${
-                    view === mode ? 'scale-100' : 'scale-90'
-                  }`}
-                />
-              </button>
-            ))}
-          </div>
           <PullCordSwitch theme={theme} onToggle={onToggleTheme} />
           <div className="relative" ref={menuRef}>
             <button
