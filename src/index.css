@@ -1,0 +1,1047 @@
+@import 'tailwindcss';
+@import './styles/tokens.css';
+
+/* 深色模式与 html.dark 类同步（index.html 首屏脚本 / useTheme） */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-composer: var(--bg-composer);
+  --color-stack-1: var(--bg-stack-1);
+  --color-stack-2: var(--bg-stack-2);
+  --color-stack-3: var(--bg-stack-3);
+  --color-subtle: var(--bg-subtle);
+  --color-hairline: var(--border-hairline);
+  --color-edge-focus: var(--border-focus);
+  --color-primary: var(--text-primary);
+  --color-secondary: var(--text-secondary);
+  --color-muted: var(--text-muted);
+  --color-accent: var(--accent-bg);
+  --color-accent-fg: var(--accent-fg);
+  --color-danger: var(--danger);
+  --color-terracotta: #c48078;
+
+  /* 暖阴影三档：Tier-1 hero 最重，流/画廊卡浅深度 */
+  --shadow-warm-sm: 0 1px 2px rgb(var(--shadow-rgb) / 0.05),
+    0 10px 28px -18px rgb(var(--shadow-rgb) / 0.28);
+  --shadow-warm: 0 2px 6px rgb(var(--shadow-rgb) / 0.07),
+    0 18px 44px -22px rgb(var(--shadow-rgb) / 0.38);
+  --shadow-warm-lg: 0 4px 14px rgb(var(--shadow-rgb) / 0.09),
+    0 30px 70px -30px rgb(var(--shadow-rgb) / 0.5);
+
+  --font-serif: var(--font-serif-stack);
+  --font-sans: var(--font-sans-stack);
+
+  --text-body: 15.5px;
+  --text-body--line-height: 1.78;
+  --text-ui: 13px;
+  --text-ui--line-height: 1.5;
+  --text-meta: 12.5px;
+  --text-meta--line-height: 1.5;
+
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    background-image: var(--canvas-wash);
+    background-repeat: no-repeat;
+    background-size: 100% 640px;
+    background-position: top center;
+    color: var(--text-primary);
+    font-family: var(--font-sans-stack);
+    font-size: 15.5px;
+    line-height: 1.78;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background-color: var(--bg-subtle);
+    color: var(--text-primary);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--border-focus);
+    outline-offset: 2px;
+  }
+}
+
+/* ---------- 棉纸颗粒质感（spec §4）：画布 + 卡面各叠一层极克制实体相纸颗粒 ---------- */
+
+/* 画布颗粒：固定在视口、置于内容之下（z-index:-1），不拦截任何指针 */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--grain-url);
+  background-size: 180px 180px;
+  opacity: var(--grain-opacity);
+}
+
+/* 卡面颗粒 + 顶缘高光唇边：覆盖在纸卡内容之上，pointer-events 穿透 */
+.paper-card {
+  position: relative;
+}
+
+.paper-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image: var(--grain-url);
+  background-size: 180px 180px;
+  opacity: var(--grain-opacity);
+  box-shadow: inset 0 1px 0 var(--card-top-sheen);
+}
+
+/* ---------- 微互动 keyframes（spec §5.3） ---------- */
+
+@keyframes vinyl-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes soundwave {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes day-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  40% {
+    box-shadow: 0 0 0 8px var(--bg-subtle);
+  }
+}
+
+@keyframes pin-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.3);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes toast-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes modal-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.vinyl-spinning {
+  animation: vinyl-spin 4s linear infinite;
+}
+
+.soundwave-bar {
+  transform-origin: center;
+  animation: soundwave 900ms ease-in-out infinite;
+}
+
+.card-enter {
+  /* 不用 forwards 填充：动画结束后归还 transform/opacity 控制权给 hover 与内联样式 */
+  animation: card-enter var(--dur-base) var(--ease-soft) backwards;
+}
+
+.day-pulse {
+  /* 无 forwards 填充：脉动结束后归还 box-shadow 给卡片暖阴影 */
+  animation: day-pulse 600ms var(--ease-soft);
+}
+
+.pin-pop {
+  animation: pin-pop var(--dur-base) var(--ease-soft);
+}
+
+/* 心情圆珠切档：细腻弹性微震（过冲回落吸附到选中倍率） */
+@keyframes bead-detent {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.42);
+  }
+  70% {
+    transform: scale(1.16);
+  }
+  100% {
+    transform: scale(1.25);
+  }
+}
+
+.bead-detent {
+  animation: bead-detent 300ms var(--ease-soft);
+}
+
+/* ---------- 3D 照片堆叠（Task 4b：照片比例 + 有机散落） ---------- */
+
+.stack-stage {
+  perspective: 1200px;
+}
+
+/* 第四层背卡纸色：比 stack-3 再沉半档，维持叠厚渐变 */
+.stack-paper-4 {
+  background-color: color-mix(in srgb, var(--bg-stack-3) 88%, var(--bg-canvas));
+}
+
+/* 第五层背卡纸色：对数堆厚最底层 */
+.stack-paper-5 {
+  background-color: color-mix(in srgb, var(--bg-stack-3) 76%, var(--bg-canvas));
+}
+
+/* 拖拽阈值吸附：图标环描边转实心一刻轻弹 */
+@keyframes ring-pop {
+  0% {
+    scale: 1;
+  }
+  45% {
+    scale: 1.16;
+  }
+  100% {
+    scale: 1.1;
+  }
+}
+
+.ring-pop {
+  animation: ring-pop 260ms var(--ease-soft) forwards;
+}
+
+/* 零文字撤销微缩卡：5 秒平滑收缩的 SVG 倒计时环（r=34，周长 213.63） */
+@keyframes undo-countdown {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: 213.63;
+  }
+}
+
+.undo-countdown {
+  stroke-dashoffset: 0;
+  animation: undo-countdown 5s linear forwards;
+}
+
+/* 日期区间筛选：柔和暖色连接胶囊 */
+.ribbon-range {
+  background-color: color-mix(in srgb, var(--accent-bg) 9%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-bg) 14%, transparent);
+  transition:
+    left 200ms var(--ease-soft),
+    width 200ms var(--ease-soft);
+}
+
+.toast-enter {
+  animation: toast-enter var(--dur-base) var(--ease-soft) both;
+}
+
+.modal-enter {
+  animation: modal-enter var(--dur-base) var(--ease-soft) both;
+}
+
+.fade-in {
+  animation: fade-in var(--dur-fast) ease-out both;
+}
+
+/* ---------- Composer 心情氛围（spec §4.1.2） ---------- */
+
+.composer-card {
+  position: relative;
+  transition:
+    border-color var(--dur-base) var(--ease-soft),
+    box-shadow var(--dur-base) var(--ease-soft),
+    background-color var(--dur-base) var(--ease-soft),
+    transform var(--dur-base) var(--ease-soft);
+}
+
+.composer-card:focus-within {
+  border-color: var(--border-focus);
+}
+
+.composer-card[data-mood='true'] {
+  border-color: color-mix(in srgb, var(--mood-color) 35%, var(--border-hairline));
+  box-shadow: 0 12px 36px -20px color-mix(in srgb, var(--mood-color) 60%, transparent);
+}
+
+/* ---------- 3D 卡片堆叠（续：前卡倾斜 / 光泽 / 入场） ---------- */
+
+.stack-stage:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 6px;
+  border-radius: 1rem;
+}
+
+/* 前卡拖拽层：自带透视供内层倾斜使用（与舞台 1200px 一致） */
+.stack-front {
+  perspective: 1200px;
+}
+
+/* 前卡指针 3D 倾斜层（≤3.5deg，由 CardStack 直接写 transform） */
+.stack-tilt {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 160ms ease-out;
+  will-change: transform;
+}
+
+/* 暖光泽：跟随指针位置，悬停浮现 */
+.stack-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: 20px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-soft);
+  background: radial-gradient(
+    340px circle at var(--sheen-x, 50%) var(--sheen-y, 50%),
+    var(--sheen-color),
+    transparent 70%
+  );
+}
+
+.stack-front:hover .stack-sheen {
+  opacity: 1;
+}
+
+/* 背卡内容底部渐隐：被裁切的正文化作纸边幽灵文字 */
+.stack-back-fade {
+  mask-image: linear-gradient(to bottom, black 68%, transparent 99%);
+}
+
+@keyframes stack-enter-right {
+  from {
+    opacity: 1;
+    transform: translateX(44px) scale(0.965);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes stack-enter-left {
+  from {
+    opacity: 1;
+    transform: translateX(-44px) scale(0.965);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+.stack-enter-right {
+  animation: stack-enter-right var(--dur-base) var(--ease-soft);
+}
+
+.stack-enter-left {
+  animation: stack-enter-left var(--dur-base) var(--ease-soft);
+}
+
+/* ---------- 桌面平铺（spread）：静置微倾角，悬停回正轻抬 ---------- */
+
+.spread-card {
+  position: relative;
+  transform: rotate(var(--tilt, 0deg));
+  transition: transform var(--dur-base) var(--ease-soft);
+}
+
+.spread-card:hover,
+.spread-card:focus-within {
+  transform: rotate(0deg) translateY(-4px);
+  z-index: 20;
+}
+
+/* 抓起拖动：暖棕抬升阴影 + 内层回正，力矩由外层包装承担 */
+.spread-lift .paper-card {
+  box-shadow: var(--shadow-warm-lg);
+  transition: box-shadow 160ms var(--ease-soft);
+}
+
+.spread-lift .spread-card {
+  transform: rotate(0deg) translateY(-2px);
+}
+
+/* ---------- 零文字聚拢底座：3 片微缩纸卡 扇形 → 齐叠 ---------- */
+
+.gather-dock {
+  scale: 1;
+  transition:
+    scale 200ms var(--ease-soft),
+    border-color 200ms var(--ease-soft),
+    box-shadow 200ms var(--ease-soft);
+}
+
+.gather-dock:active {
+  scale: 0.96;
+}
+
+/* 拖卡进入磁吸半径：放大 1.12 + 边框点亮 */
+.gather-dock[data-hot='true'] {
+  scale: 1.12;
+  border-color: var(--border-focus);
+  box-shadow: var(--shadow-warm);
+}
+
+.dock-card {
+  transform-origin: 20px 28px;
+  transition: transform 240ms var(--ease-soft);
+}
+
+.dock-card-1 {
+  transform: translateX(-6px) rotate(-10deg);
+}
+
+.dock-card-3 {
+  transform: translateX(6px) rotate(10deg);
+}
+
+/* 悬停或磁吸：三片平滑合拢对齐成一整叠（微错层表达叠厚） */
+.gather-dock[data-active='true'] .dock-card-1 {
+  transform: translateY(-2.5px);
+}
+
+.gather-dock[data-active='true'] .dock-card-2 {
+  transform: translateY(-1.2px);
+}
+
+.gather-dock[data-active='true'] .dock-card-3 {
+  transform: translateY(0);
+}
+
+/* ---------- 微缩实体黑胶唱片 + 封套（Side B spec §4） ---------- */
+
+/* 黑胶圆碟：静止半藏封套（露出一半弧面），播放向右滑出 12px */
+.vinyl-disc {
+  z-index: 1;
+  transition: transform 320ms var(--ease-soft);
+}
+
+.vinyl-player[data-phase='spinning_up'] .vinyl-disc,
+.vinyl-player[data-phase='playing'] .vinyl-disc {
+  transform: translateX(12px);
+}
+
+/* 哑光黑胶面：密纹沟槽 + 斜角反光光泽（纯 CSS，随盘面慢转） */
+.vinyl-disc-spin {
+  position: relative;
+  background-color: #1c1917;
+  background-image:
+    conic-gradient(
+      from 210deg,
+      transparent 0deg,
+      rgb(255 244 224 / 0.1) 22deg,
+      transparent 58deg,
+      transparent 180deg,
+      rgb(255 244 224 / 0.07) 204deg,
+      transparent 240deg
+    ),
+    repeating-radial-gradient(
+      circle at 50% 50%,
+      rgb(255 255 255 / 0.05) 0 0.5px,
+      transparent 0.5px 2px
+    );
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 0.5),
+    0 1px 3px rgb(var(--shadow-rgb) / 0.3);
+}
+
+/* 「转 = 在响」：起转/播放/减速三态都保持匀速动画，
+   stopping 的 1.2s 减速由 useVinylSpinDown 捕获当前角度后接管 */
+.vinyl-player[data-phase='spinning_up'] .vinyl-disc-spin,
+.vinyl-player[data-phase='playing'] .vinyl-disc-spin,
+.vinyl-player[data-phase='stopping'] .vinyl-disc-spin,
+.stage-player[data-phase='spinning_up'] .stage-disc-rotor,
+.stage-player[data-phase='playing'] .stage-disc-rotor,
+.stage-player[data-phase='stopping'] .stage-disc-rotor {
+  animation: vinyl-spin 3.8s linear infinite;
+}
+
+/* 暖陶 / 莫兰迪中心纸标 + 中央针孔 */
+.vinyl-label {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #cf9a80, #c48078 62%, #b0706a);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.25);
+}
+
+.vinyl-label::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 3px;
+  height: 3px;
+  margin: -1.5px 0 0 -1.5px;
+  border-radius: 50%;
+  background: #171310;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.12);
+}
+
+/* 暖牛皮纸封套：细纹颗粒 + 压纹边框，盖住黑胶左半 */
+.vinyl-sleeve {
+  z-index: 2;
+  background-image: linear-gradient(
+    155deg,
+    var(--bg-stack-1) 0%,
+    var(--bg-stack-2) 55%,
+    var(--bg-stack-3) 100%
+  );
+  border: 1px solid var(--border-hairline);
+  box-shadow:
+    inset 0 1px 0 var(--card-top-sheen),
+    inset 0 0 0 1px rgb(255 255 255 / 0.14),
+    0 1px 3px rgb(var(--shadow-rgb) / 0.22);
+}
+
+.vinyl-sleeve::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image: var(--grain-url);
+  background-size: 180px 180px;
+  opacity: calc(var(--grain-opacity) * 3);
+}
+
+/* 真实专辑封面封套：极淡纸感暖柔光 + 细腻内描边，与牛皮纸暖色协调 */
+.vinyl-sleeve-cover::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    155deg,
+    rgb(255 244 224 / 0.18) 0%,
+    transparent 42%,
+    rgb(96 64 40 / 0.1) 100%
+  );
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+}
+
+/* 极小角落 B 压纹印记 */
+.vinyl-sleeve-b {
+  position: absolute;
+  right: 3px;
+  bottom: 1px;
+  font-size: 8px;
+  line-height: 1;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.45);
+  opacity: 0.85;
+}
+
+html.dark .vinyl-sleeve-b {
+  text-shadow: 0 -1px 0 rgb(0 0 0 / 0.6);
+}
+
+/* 1.5px 暖铜单线唱臂：支点右上，静止抬起，播放旋落搭在沟槽上 */
+.vinyl-tonearm {
+  z-index: 3;
+  color: #a97e52;
+  pointer-events: none;
+  transform: rotate(-28deg);
+  transform-origin: 24px 5px;
+  transition: transform 320ms var(--ease-soft);
+}
+
+html.dark .vinyl-tonearm {
+  color: #c9a273;
+}
+
+.vinyl-player[data-phase='playing'] .vinyl-tonearm {
+  transform: rotate(0deg);
+}
+
+/* ---------- 「左大黑胶 + 右便签纸」沉浸舞台（Side B spec §4） ---------- */
+
+/* 暖色半透明底 ~0.72，模糊 ≤ 8px */
+.stage-backdrop {
+  background-color: rgb(30 22 15 / 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: fade-in var(--dur-base) ease-out both;
+  transition: opacity 200ms ease-out;
+}
+
+.stage-backdrop[data-closing='true'] {
+  opacity: 0;
+}
+
+.stage-layout {
+  --vinyl-d: clamp(220px, min(30vw, 46vh), 380px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(24px, 3.6vw, 52px);
+  width: 100%;
+  height: 100%;
+  padding: 24px;
+}
+
+.stage-turntable {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.stage-vinyl-scaler {
+  transform: scale(var(--shrink-scale, 1));
+  transform-origin: top center;
+  transition: transform 260ms var(--ease-soft);
+}
+
+/* 黑胶从方形封套向右滑出约 40% 直径，靠近右侧便签（预留唱臂右侧安全空间） */
+.stage-vinyl-group {
+  position: relative;
+  width: calc(var(--vinyl-d) * 1.44);
+  height: var(--vinyl-d);
+  cursor: default;
+}
+
+.stage-vinyl-group[data-playable] {
+  cursor: pointer;
+}
+
+.stage-disc {
+  position: absolute;
+  left: calc(var(--vinyl-d) * 0.4);
+  top: 0;
+  z-index: 1;
+  width: var(--vinyl-d);
+  height: var(--vinyl-d);
+  border-radius: 50%;
+  box-shadow: 0 18px 44px -18px rgb(var(--shadow-rgb) / 0.55);
+}
+
+/* 哑光碟面：极淡同心沟槽（旋转层） */
+.stage-disc-rotor {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background-color: #1c1917;
+  background-image: repeating-radial-gradient(
+    circle at 50% 50%,
+    rgb(255 255 255 / 0.045) 0 1px,
+    transparent 1px 3px
+  );
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.5);
+}
+
+/* 固定不随碟片旋转的 conic 斜角高光（真实反光） */
+.stage-disc-shine {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  background: conic-gradient(
+    from 210deg,
+    transparent 0deg,
+    rgb(255 244 224 / 0.1) 22deg,
+    transparent 58deg,
+    transparent 180deg,
+    rgb(255 244 224 / 0.07) 204deg,
+    transparent 240deg
+  );
+}
+
+/* 圆心标：裁自专辑封面（离线 Blob 优先）+ 暖标兜底 */
+.stage-label {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32%;
+  height: 32%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  overflow: hidden;
+  background: radial-gradient(circle at 35% 30%, #cf9a80, #c48078 62%, #b0706a);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.28);
+}
+
+.stage-label-b {
+  font-size: calc(var(--vinyl-d) * 0.1);
+  line-height: 1;
+  color: rgb(255 248 238 / 0.85);
+}
+
+/* 2% 针孔 */
+.stage-hole {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 2%;
+  height: 2%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #171310;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14);
+}
+
+.stage-sleeve {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  width: var(--vinyl-d);
+  height: var(--vinyl-d);
+  border-radius: 10px;
+}
+
+.stage-sleeve-b {
+  position: absolute;
+  right: 5%;
+  bottom: 3%;
+  font-size: calc(var(--vinyl-d) * 0.07);
+  line-height: 1;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.45);
+  opacity: 0.85;
+}
+
+html.dark .stage-sleeve-b {
+  text-shadow: 0 -1px 0 rgb(0 0 0 / 0.6);
+}
+
+/* 3px 暖铜唱臂 + 圆形支点底座：playing 落盘，其余抬起 */
+.stage-tonearm {
+  position: absolute;
+  left: calc(var(--vinyl-d) * 0.92);
+  top: calc(var(--vinyl-d) * -0.06);
+  z-index: 3;
+  width: calc(var(--vinyl-d) * 0.5);
+  height: calc(var(--vinyl-d) * 0.6);
+  overflow: visible;
+  color: #a97e52;
+  pointer-events: none;
+  transform: rotate(-20deg);
+  transform-origin: 92% 6.7%;
+  transition: transform 320ms var(--ease-soft);
+  filter: drop-shadow(0 2px 3px rgb(var(--shadow-rgb) / 0.3));
+}
+
+html.dark .stage-tonearm {
+  color: #c9a273;
+}
+
+.stage-player[data-phase='playing'] .stage-tonearm {
+  transform: rotate(0deg);
+}
+
+.stage-track {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(var(--vinyl-d) * 1.44);
+  margin-top: 18px;
+  transition: opacity 200ms ease-out;
+  text-shadow: 0 1px 6px rgb(15 10 6 / 0.45);
+}
+
+.stage-track-title {
+  color: rgb(250 244 234 / 0.94);
+}
+
+.stage-track-artist {
+  color: rgb(232 218 200 / 0.72);
+  max-width: 45%;
+}
+
+.stage-track-link {
+  color: rgb(232 218 200 / 0.76);
+}
+
+.stage-track-link:hover {
+  color: rgb(253 249 242 / 1);
+  background-color: rgb(255 245 230 / 0.12);
+}
+
+/* 棉纸便签：-0.6° 微倾 + 颗粒 + 右下微翘阴影 + 顶缘心情细色条 + 自适应排版 */
+.stage-note {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  width: calc(var(--vinyl-d) * 1.1);
+  min-height: calc(var(--vinyl-d) * 0.82);
+  max-height: min(72vh, 640px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 24px 28px 28px;
+  background-color: var(--bg-surface);
+  border-radius: 6px;
+  transform: rotate(-0.6deg);
+  box-shadow: var(--shadow-warm-lg);
+}
+
+.stage-note-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 14px;
+}
+
+.stage-note-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+}
+
+.stage-note[data-size='xl'] .stage-note-body,
+.stage-note[data-size='lg'] .stage-note-body {
+  justify-content: center;
+  padding-bottom: 16px;
+}
+
+.stage-note-text-xl {
+  font-family: var(--font-serif-stack);
+  font-size: clamp(24px, 2.6vw, 34px);
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+}
+
+.stage-note-text-lg {
+  font-size: clamp(19px, 1.9vw, 24px);
+  line-height: 1.72;
+}
+
+.stage-note-text-md {
+  font-size: 17.5px;
+  line-height: 1.85;
+}
+
+.stage-note-text-sm {
+  font-size: 15.8px;
+  line-height: 1.88;
+}
+
+.stage-note::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image: var(--grain-url);
+  background-size: 180px 180px;
+  opacity: var(--grain-opacity);
+  box-shadow: inset 0 1px 0 var(--card-top-sheen);
+}
+
+/* 右下微翘：斜切投影落在纸缘之外 */
+.stage-note::before {
+  content: '';
+  position: absolute;
+  bottom: 6px;
+  right: 10px;
+  width: 52%;
+  height: 20px;
+  transform: skewX(-9deg) rotate(2.5deg);
+  box-shadow: 0 14px 16px -4px rgb(var(--shadow-rgb) / 0.32);
+  pointer-events: none;
+}
+
+.stage-note-mood {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  border-radius: 6px 6px 0 0;
+  background: color-mix(in srgb, var(--mood-color, var(--border-hairline)) 78%, transparent);
+}
+
+/* 最多 1 张 +1.5° 小相纸（无胶带/撕边/回形针） */
+.stage-note-photo {
+  display: block;
+  width: 54%;
+  margin: 18px 6px 4px auto;
+  padding: 6px 6px 14px;
+  background: var(--bg-stack-1);
+  border: 1px solid var(--border-hairline);
+  transform: rotate(1.5deg);
+  box-shadow: var(--shadow-warm-sm);
+  transition: transform 160ms var(--ease-soft);
+}
+
+.stage-note-photo:active {
+  transform: rotate(1.5deg) scale(0.97);
+}
+
+/* 移动端：黑胶在上 ~38vh，便签在下可滚；下滚收缩为 ~64px 顶条 */
+@media (max-width: 767px) {
+  .stage-layout {
+    --vinyl-d: min(52vw, 22vh);
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 0;
+    padding: 0;
+  }
+
+  .stage-turntable {
+    height: 38vh;
+    justify-content: center;
+    padding-top: 12px;
+    overflow: hidden;
+    flex-shrink: 0;
+    transition: height 260ms var(--ease-soft);
+  }
+
+  .stage-track {
+    margin-top: 12px;
+  }
+
+  .stage-layout[data-shrunk='true'] .stage-turntable {
+    height: 64px;
+    justify-content: flex-start;
+    padding-top: 4px;
+  }
+
+  .stage-layout[data-shrunk='true'] .stage-track {
+    opacity: 0;
+  }
+
+  .stage-note {
+    width: auto;
+    min-height: 0;
+    flex: 1 1 auto;
+    max-height: none;
+    margin: 12px 14px 14px;
+  }
+}
+
+/* ---------- 全窗口图片落区 ---------- */
+
+.drop-veil {
+  animation: fade-in var(--dur-fast) ease-out both;
+}
+
+/* ---------- 工具类 ---------- */
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* ---------- 减弱动效（spec §5.3） ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .vinyl-spinning,
+  .soundwave-bar,
+  .vinyl-disc-spin,
+  .stage-disc-rotor {
+    animation: none !important;
+  }
+
+  /* 舞台进退场保留 150ms 淡入淡出（保留透明度提示，去掉位移动画） */
+  .stage-vinyl-group,
+  .stage-note {
+    transition-duration: 150ms !important;
+  }
+
+  .stack-tilt {
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .stack-sheen {
+    display: none;
+  }
+
+  /* 倒计时环保持完整静态（5 秒窗口仍由 JS 计时） */
+  .undo-countdown {
+    animation: none !important;
+  }
+
+  .spread-card:hover,
+  .spread-card:focus-within {
+    transform: rotate(var(--tilt, 0deg));
+  }
+}

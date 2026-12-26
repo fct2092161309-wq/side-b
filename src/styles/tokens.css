@@ -1,0 +1,79 @@
+/* Side B · B面 设计 Tokens：暖亚麻 / 浓缩咖啡四层视觉层级。
+   Tier-1 hero 卡面 / Tier-2 记录框 / Tier-3 堆叠背卡 / Tier-4 静默chrome。
+   深色由 html.dark 驱动（index.html 首屏脚本与 useTheme 同步维护）。 */
+
+:root {
+  --bg-canvas: #f3ece1;
+  --bg-surface: #fdfbf7;
+  --bg-composer: #faf4ea;
+  --bg-stack-1: #f6efe3;
+  --bg-stack-2: #efe5d6;
+  --bg-stack-3: #e7dac7;
+  --bg-subtle: #eae0d0;
+  --border-hairline: #dfd3c0;
+  --border-focus: #bfa688;
+  --text-primary: #2b2118;
+  --text-secondary: #6e5d4f;
+  --text-muted: #9d8b7a;
+  --accent-bg: #36281e;
+  --accent-fg: #fbf6ee;
+  --danger: #a8625d;
+
+  /* 暖阴影基色（RGB 三元组，供 rgb(var(--shadow-rgb) / α) 使用） */
+  --shadow-rgb: 82 54 28;
+  /* 画布顶部柔和日光晕 */
+  --canvas-wash: radial-gradient(
+    120% 560px at 50% -180px,
+    rgb(255 249 238 / 0.95) 0%,
+    rgb(255 243 222 / 0.55) 45%,
+    transparent 78%
+  );
+  /* 前卡指针光泽 */
+  --sheen-color: rgb(255 240 210 / 0.5);
+
+  /* 棉纸颗粒：纯内联 SVG feTurbulence（零外链、零额外请求），灰度噪声平铺 */
+  --grain-url: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)'/%3E%3C/svg%3E");
+  --grain-opacity: 0.032;
+  /* 卡片顶缘极细高光唇边 */
+  --card-top-sheen: rgb(255 255 255 / 0.6);
+
+  --font-serif-stack: 'Newsreader', 'Noto Serif SC', 'Songti SC', 'STSong', Georgia, serif;
+  --font-sans-stack: 'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui,
+    sans-serif;
+
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 180ms;
+  --dur-base: 240ms;
+}
+
+html.dark {
+  --bg-canvas: #171310;
+  --bg-surface: #231d18;
+  --bg-composer: #1d1814;
+  --bg-stack-1: #1e1915;
+  --bg-stack-2: #1a1512;
+  --bg-stack-3: #16120f;
+  --bg-subtle: #2e261f;
+  --border-hairline: #3c3229;
+  --border-focus: #8a7663;
+  --text-primary: #f3e9dc;
+  --text-secondary: #b7a593;
+  --text-muted: #847261;
+  --accent-bg: #e8d7c3;
+  --accent-fg: #1a1410;
+  --danger: #c98a87;
+
+  --shadow-rgb: 6 4 2;
+  /* 深色：顶部微弱余烬暖光 */
+  --canvas-wash: radial-gradient(
+    120% 520px at 50% -160px,
+    rgb(158 92 46 / 0.13) 0%,
+    rgb(120 70 36 / 0.06) 45%,
+    transparent 75%
+  );
+  --sheen-color: rgb(255 226 190 / 0.07);
+
+  /* 深色：颗粒更克制，唇边化作微弱余烬高光 */
+  --grain-opacity: 0.025;
+  --card-top-sheen: rgb(255 236 210 / 0.05);
+}
