@@ -11,6 +11,7 @@ import {
 import type { JournalEntry } from '../types/journal';
 import { usePinch } from '../hooks/usePinch';
 import { formatCompactDateTime } from '../lib/date';
+import { hapticImpact } from '../lib/native';
 import {
   createSpring2D,
   SPRING_CARD,
@@ -548,8 +549,8 @@ export function CardStack({
         (gesture.dy <= -gesture.height * PIN_HEIGHT_RATIO ||
           (gesture.vy < -FLICK_VELOCITY && gesture.dy < -28));
       const delNow = vertical && gesture.dy >= gesture.height * DELETE_HEIGHT_RATIO;
-      if (pinNow && !armedRef.current.pin) navigator.vibrate?.(8);
-      if (delNow && !armedRef.current.del) navigator.vibrate?.(8);
+      if (pinNow && !armedRef.current.pin) hapticImpact('light');
+      if (delNow && !armedRef.current.del) hapticImpact('light');
       armedRef.current = { pin: pinNow, del: delNow };
       setDrag({ dx: gesture.dx, dy: gesture.dy });
       return;

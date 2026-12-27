@@ -48,6 +48,11 @@
     scroll-behavior: smooth;
   }
 
+  /* 顶栏安全区：避开刘海 / 状态栏（Capacitor 原生壳与移动端浏览器） */
+  header.sticky {
+    padding-top: env(safe-area-inset-top);
+  }
+
   body {
     background-color: var(--bg-canvas);
     background-image: var(--canvas-wash);
@@ -1194,7 +1199,7 @@ html.dark {
 .wastebasket {
   position: fixed;
   right: 14px;
-  bottom: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom));
   z-index: 60;
   pointer-events: none;
   opacity: 0;

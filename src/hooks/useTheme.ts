@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { hapticImpact, syncNativeStatusBar } from '../lib/native';
 
 export type Theme = 'light' | 'dark';
 
@@ -31,6 +32,7 @@ export function useTheme(): { theme: Theme; toggleTheme: () => void } {
   const [theme, setTheme] = useState<Theme>(currentTheme);
 
   const toggleTheme = useCallback(() => {
+    hapticImpact('light');
     const next: Theme = currentTheme() === 'dark' ? 'light' : 'dark';
     applyTheme(next);
     try {
@@ -40,6 +42,10 @@ export function useTheme(): { theme: Theme; toggleTheme: () => void } {
     }
     setTheme(next);
   }, []);
+
+  useEffect(() => {
+    void syncNativeStatusBar(theme);
+  }, [theme]);
 
   useEffect(() => {
     if (hasStoredPreference()) return;

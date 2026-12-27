@@ -2,7 +2,10 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#f3ece1" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
     <title>Side B · B面</title>
     <meta name="description" content="Side B · B面：放在浏览器里的每日印记本，随手记下今天的小事、心情、正在循环的歌与一张画面。数据只留在你的设备本地。" />
     <link
@@ -25,6 +28,13 @@
           root.classList.toggle('dark', dark);
           root.dataset.theme = dark ? 'dark' : 'light';
           root.style.colorScheme = dark ? 'dark' : 'light';
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (!meta) {
+            meta = document.createElement('meta');
+            meta.name = 'theme-color';
+            document.head.appendChild(meta);
+          }
+          meta.content = dark ? '#11100f' : '#f3ece1';
         } catch (e) {
           /* localStorage 不可用时静默回退浅色 */
         }

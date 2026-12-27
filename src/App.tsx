@@ -45,6 +45,7 @@ import {
 import { exportBackupPayload, exportEntriesToMarkdown, importBackupPayload } from './lib/backup';
 import { useTheme } from './hooks/useTheme';
 import { usePinch } from './hooks/usePinch';
+import { hapticImpact, registerAndroidBackButton } from './lib/native';
 import { Header } from './components/Header';
 import { Composer, type ComposerHandle } from './components/Composer';
 import { MonthlyMoodRibbon, type DateRange } from './components/MonthlyMoodRibbon';
@@ -225,6 +226,7 @@ export default function App() {
   }, []);
 
   const handlePet = useCallback((species: PetSpecies): void => {
+    hapticImpact('light');
     setPetState((prev) => petCompanion(prev, species));
   }, []);
 
@@ -260,6 +262,7 @@ export default function App() {
   }, []);
 
   const handleDelete = useCallback((entry: JournalEntry): void => {
+    hapticImpact('medium');
     const origin = captureEntryOrigin(entry.id);
     setEntries((prev) => (prev ? prev.filter((e) => e.id !== entry.id) : prev));
     if (audioPlayer.getSnapshot().entryId === entry.id) audioPlayer.stop();
@@ -336,6 +339,7 @@ export default function App() {
 
   const handleTogglePin = useCallback(
     (entry: JournalEntry): void => {
+      hapticImpact('light');
       toggleEntryPin(entry.id)
         .then((updated) =>
           setEntries((prev) => (prev ? prev.map((e) => (e.id === updated.id ? updated : e)) : prev)),
@@ -640,6 +644,38 @@ export default function App() {
   const closeEditing = useCallback(() => setEditing(null), []);
   const openStage = useCallback((entry: JournalEntry): void => setStageEntry(entry), []);
   const closeStage = useCallback(() => setStageEntry(null), []);
+
+  /* 安卓物理/手势返回键：按优先级逐层消费，首页交回原生温和退后台 */
+  useEffect(() => {
+    return registerAndroidBackButton(() => {
+      if (lightbox) {
+        setLightbox(null);
+        return true;
+      }
+      if (editing) {
+        setEditing(null);
+        return true;
+      }
+      if (stageEntry) {
+        setStageEntry(null);
+        return true;
+      }
+      if (document.querySelector('[role="dialog"]')) {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        return true;
+      }
+      if (searchOpen) {
+        setSearchOpen(false);
+        setQuery('');
+        return true;
+      }
+      if (view === 'spread') {
+        gather();
+        return true;
+      }
+      return false;
+    });
+  }, [lightbox, editing, stageEntry, searchOpen, view, gather]);
 
   const renderCard = (entry: JournalEntry, opts?: { tone?: EntryCardTone }): ReactNode => (
     <EntryCard

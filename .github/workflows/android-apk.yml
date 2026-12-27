@@ -1,0 +1,62 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build web assets
+        run: npm run build
+
+      - name: Add Android platform
+        run: npx cap add android
+
+      - name: Generate app icons and splash screens
+        run: npx --yes @capacitor/assets@3 generate --android --iconBackgroundColor '#F3ECE1' --iconBackgroundColorDark '#11100F' --splashBackgroundColor '#F3ECE1' --splashBackgroundColorDark '#11100F'
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - name: Build debug APK
+        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+
+      - name: Copy APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Side-B.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Side-B.apk
+          path: Side-B.apk
+
+      - name: Publish APK to android-latest release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view android-latest >/dev/null 2>&1 || gh release create android-latest --title "Side B Android" --notes "Side B 最新安卓安装包（android-latest）" --prerelease
+          gh release upload android-latest Side-B.apk --clobber
