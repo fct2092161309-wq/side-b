@@ -49,8 +49,8 @@ const SPECIES_COLOR: Record<PetSpecies, Record<Tone, SpeciesColor>> = {
     dark: { main: '#a8927a', cream: '#3d352b', tint: '#332e28' },
   },
   bunny: {
-    light: { main: '#c9b6a0', cream: '#f1e6d6', tint: '#eee2d2' },
-    dark: { main: '#b0a08c', cream: '#3b352d', tint: '#332e28' },
+    light: { main: '#e2d0ba', cream: '#fffaf0', tint: '#faf3e6' },
+    dark: { main: '#c8b7a2', cream: '#544a40', tint: '#3b352e' },
   },
 };
 
@@ -390,44 +390,99 @@ function Bunny({ p, pose }: { p: Paint; pose: PetPose }) {
   const sp = strokeProps(p);
   const po = paintOrder(p);
   const sleep = pose === 'sleep';
+  const inkStroke = p.stroke === 'none' ? p.eye : p.stroke;
+  const tailFill = p.mode === 'sil' ? p.body : p.belly;
   return (
     <>
-      {/* 绒球尾 */}
+      {/* 蓬松大绒球兔尾（贝壳云朵弧线，一眼兔味） */}
       <g className="pet-tail">
-        <circle cx="14" cy="46" r="5" fill={p.belly} {...sp} paintOrder={po} />
+        <path
+          d="M16 43 C10 41 9 48 13 51 C11 54 16 57 20 54 C23 55 25 49 21 45 Z"
+          fill={tailFill}
+          {...sp}
+          paintOrder={po}
+        />
       </g>
+      {/* 圆滚滚糯米团子兔身 */}
       <g className="pet-body">
-        <ellipse cx="30" cy="47" rx="15" ry="12" fill={p.body} {...sp} paintOrder={po} />
-        {p.mode !== 'sil' && <ellipse cx="33" cy="51" rx="8" ry="7" fill={p.belly} />}
+        <path
+          d="M19 54 C17 42 23 34 34 34 C44 34 49 42 47 54 C42 58 24 58 19 54 Z"
+          fill={p.body}
+          {...sp}
+          paintOrder={po}
+        />
+        {p.mode !== 'sil' && <ellipse cx="38" cy="49" rx="7.5" ry="6.5" fill={p.belly} />}
+        {/* 圆润软萌兔头 + 一竖一微垂长软兔耳 */}
         <g className="pet-head">
-          <circle cx="42" cy="32" r="11" fill={p.body} {...sp} paintOrder={po} />
-          {/* 垂耳 */}
           <g className="pet-ear">
-            <path d="M34 24 C28 26 26 38 30 44 C33 46 35 42 34 36 C33 30 34 27 36 25 Z" fill={p.body} {...sp} paintOrder={po} />
-            <path d="M50 24 C56 26 58 38 54 44 C51 46 49 42 50 36 C51 30 50 27 48 25 Z" fill={p.body} {...sp} paintOrder={po} />
+            {/* 后耳：高挑微弯的长兔耳 */}
+            <path
+              d="M35 23 C30 13 30 4 36 4 C41 4 42 13 40 22 Z"
+              fill={p.body}
+              {...sp}
+              paintOrder={po}
+            />
+            {/* 前耳：俏皮微折半垂的长兔耳 */}
+            <path
+              d="M42 22 C43 12 49 6 54 9 C58 12 56 20 49 23 C46 24 44 23 42 22 Z"
+              fill={p.body}
+              {...sp}
+              paintOrder={po}
+            />
             {p.mode !== 'sil' && (
               <>
-                <path d="M32 28 C30 32 30 38 32 41" fill="none" stroke={p.accent} strokeWidth="1.6" strokeLinecap="round" opacity="0.6" />
-                <path d="M52 28 C54 32 54 38 52 41" fill="none" stroke={p.accent} strokeWidth="1.6" strokeLinecap="round" opacity="0.6" />
+                <path
+                  d="M36 20 C33.5 13 33.8 7.5 36.2 7.5 C38.5 7.5 39 13 38.2 19.5 Z"
+                  fill={p.accent}
+                  opacity="0.58"
+                />
+                <path
+                  d="M45 20 C46.5 13.5 50 10.2 52.2 11.8 C54 13.2 52.5 17.5 47.8 20.5 Z"
+                  fill={p.accent}
+                  opacity="0.58"
+                />
               </>
             )}
           </g>
-          <Eye x={38} y={31} closed={closed} p={p} />
-          <Eye x={46} y={31} closed={closed} p={p} />
+          {/* 鼓鼓包子脸颊 */}
+          <path
+            d="M29 31 C29 23 34 19 41 19 C48 19 53 23 53 31 C53 37.5 48 40 41 40 C34 40 29 37.5 29 31 Z"
+            fill={p.body}
+            {...sp}
+            paintOrder={po}
+          />
+          <Eye x={37} y={29.5} closed={closed} p={p} r={2} />
+          <Eye x={46.5} y={29.5} closed={closed} p={p} r={2} />
+          {/* 睁眼时加一丁点水灵高光 */}
+          {!closed && p.mode !== 'sil' && (
+            <>
+              <circle cx="37.7" cy="28.7" r="0.65" fill="#fffdf8" />
+              <circle cx="47.2" cy="28.7" r="0.65" fill="#fffdf8" />
+            </>
+          )}
           {p.mode !== 'sil' && (
             <>
-              <path d="M41 35 l1.4 1.2 l1.4 -1.2" fill="none" stroke={p.accent} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-              <path d="M42 37 q-1.5 1.6 -3 0.6 M42 37 q1.5 1.6 3 0.6" fill="none" stroke={p.stroke === 'none' ? p.eye : p.stroke} strokeWidth="1.1" strokeLinecap="round" />
-              <circle cx="35" cy="35" r="2" fill={p.accent} opacity="0.35" />
-              <circle cx="49" cy="35" r="2" fill={p.accent} opacity="0.35" />
+              {/* 粉嫩小 Y 兔鼻嘴 */}
+              <ellipse cx="42" cy="32.6" rx="1.6" ry="1.15" fill={p.accent} />
+              <path
+                d="M42 33.7 v1.4 M42 35.1 q-1.6 1.5 -3.1 0.5 M42 35.1 q1.6 1.5 3.1 0.5"
+                fill="none"
+                stroke={inkStroke}
+                strokeWidth="1.15"
+                strokeLinecap="round"
+              />
+              {/* 软糯腮红 */}
+              <ellipse cx="33.2" cy="33.4" rx="2.5" ry="1.5" fill={p.accent} opacity="0.42" />
+              <ellipse cx="50" cy="33.4" rx="2.5" ry="1.5" fill={p.accent} opacity="0.42" />
             </>
           )}
         </g>
       </g>
+      {/* 缩在身前的小圆兔爪 */}
       {!sleep && (
         <g className="pet-legs">
-          <ellipse className="pet-leg-a" cx="36" cy="57" rx="5" ry="3" fill={p.body} {...sp} paintOrder={po} />
-          <ellipse className="pet-leg-b" cx="45" cy="57" rx="5" ry="3" fill={p.body} {...sp} paintOrder={po} />
+          <ellipse className="pet-leg-a" cx="34" cy="56.5" rx="4.2" ry="2.7" fill={tailFill} {...sp} paintOrder={po} />
+          <ellipse className="pet-leg-b" cx="43" cy="56.5" rx="4.2" ry="2.7" fill={tailFill} {...sp} paintOrder={po} />
         </g>
       )}
     </>
@@ -502,23 +557,24 @@ const PIXEL_AWAKE: Record<PetSpecies, readonly string[]> = {
     '.....S..S.......',
     '....SS..SS......',
   ],
+  /* 奶油软耳小兔：一竖一微折粉内耳 + 蓬松白绒球尾 + 圆鼓脸颊 + 小粉鼻 */
   bunny: [
-    '................',
-    '...BB....BB.....',
-    '...BB....BB.....',
-    '...BB....BB.....',
-    '...BBBBBBBB.....',
-    '...BBBBBBBB.....',
-    '...BEBBEBB......',
-    '...BBBDBBB......',
-    '..BBBBBBBBBB....',
-    '.SBBBBCCCCBBB...',
-    '.SBBBBCCCCBBB...',
-    '.SBBBBCCCCBBB...',
-    '..BBBBBBBBBB....',
-    '..BBBBBBBBBB....',
-    '..BB..BB..BB....',
-    '..SS..SS..SS....',
+    '......BB........',
+    '......BD..BBB...',
+    '......BD..BBD...',
+    '......BB..BBB...',
+    '.....BBBBBBB....',
+    '....BBBBBBBBB...',
+    '....BBEBBBEBB...',
+    '....BDBBDBBDB...',
+    '.....BBBBBBB....',
+    '..CCBBBBBBBB....',
+    '.CCCBBBBCCBBB...',
+    '..CCBBBBCCBBB...',
+    '....BBBBCCBB....',
+    '.....BBBBBB.....',
+    '.....CC..CC.....',
+    '.....SS..SS.....',
   ],
 };
 
@@ -579,21 +635,22 @@ const PIXEL_SLEEP: Record<PetSpecies, readonly string[]> = {
     '................',
     '................',
   ],
+  /* 团成糯米团子的睡兔（长耳贴背+大绒球尾） */
   bunny: [
     '................',
     '................',
     '................',
     '................',
     '................',
+    '....BBBB........',
+    '...BBDDBBB......',
+    '....BBBBBBBB....',
+    '..CCBBBBBBBBB...',
+    '.CCCBBBLLBBLLB..',
+    '..CCBBBBCCDBBB..',
+    '....BBBBBBBBBB..',
+    '.....BBBBBBBB...',
     '................',
-    '...BB....BB.....',
-    '...BBBBBBBB.....',
-    '..BBBBBBBBBB....',
-    '.BBBBBLLBBBBB...',
-    '.BBBBCCCCBBBB...',
-    '.BBBBCCCCBBBB...',
-    '..BBBBBBBBBB....',
-    '..BBBBBBBBBB....',
     '................',
     '................',
   ],
