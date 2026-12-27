@@ -37,12 +37,12 @@ interface SpeciesColor {
 
 const SPECIES_COLOR: Record<PetSpecies, Record<Tone, SpeciesColor>> = {
   cat: {
-    light: { main: '#e2a05f', cream: '#f7ead6', tint: '#f6e2c8' },
-    dark: { main: '#c98f52', cream: '#4a3d30', tint: '#3a3025' },
+    light: { main: '#e8a86b', cream: '#fff8ec', tint: '#faebd6' },
+    dark: { main: '#d4965b', cream: '#4e4134', tint: '#3d3328' },
   },
   shiba: {
-    light: { main: '#d89a58', cream: '#f5e6ca', tint: '#f3e0c2' },
-    dark: { main: '#c08a4e', cream: '#46392c', tint: '#3a3025' },
+    light: { main: '#c87c3b', cream: '#f8eedc', tint: '#e4b47e' },
+    dark: { main: '#b36e34', cream: '#473a2d', tint: '#3f3124' },
   },
   bird: {
     light: { main: '#c2a98b', cream: '#efe2cc', tint: '#ece0cc' },
@@ -141,61 +141,92 @@ function Cat({ p, pose }: { p: Paint; pose: PetPose }) {
   const sp = strokeProps(p);
   const po = paintOrder(p);
   const sleep = pose === 'sleep';
+  const inkStroke = p.stroke === 'none' ? p.eye : p.stroke;
   return (
     <>
-      {/* 卷尾 */}
+      {/* 细长高挑 S 形猫尾 */}
       <g className="pet-tail">
         <path
-          d="M16 47 C6 45 3 31 11 24 C15 21 18 25 15 29 C9 33 11 40 18 42 Z"
+          d="M21 51 C10 51 6 38 11 26 C14 19 19 18 19 23 C19 27 14 29 14 36 C14 43 18 46 23 46 Z"
           fill={p.body}
           {...sp}
           paintOrder={po}
         />
       </g>
-      {/* 身体 + 肚皮 */}
+      {/* 端坐梨形猫身 + 奶白胸毛 */}
       <g className="pet-body">
-        <ellipse cx="30" cy="45" rx="16" ry="13" fill={p.body} {...sp} paintOrder={po} />
-        {p.mode !== 'sil' && <ellipse cx="33" cy="49" rx="9" ry="8" fill={p.belly} />}
-        {p.mode === 'ink' && (
-          <path d="M20 38 q4 -3 8 0 M24 34 q4 -3 8 0" fill="none" stroke={p.accent} strokeWidth="1.6" strokeLinecap="round" opacity="0.7" />
+        <path
+          d="M21 55 C19 42 23 32 34 32 C45 32 48 43 46 55 C41 58 26 58 21 55 Z"
+          fill={p.body}
+          {...sp}
+          paintOrder={po}
+        />
+        {p.mode !== 'sil' && <ellipse cx="37" cy="48" rx="6.5" ry="7.5" fill={p.belly} />}
+        {p.mode !== 'sil' && (
+          <path
+            d="M23 42 q4 -2.5 7 0.5 M24 47 q4 -2 7 0.5"
+            fill="none"
+            stroke={p.accent}
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            opacity="0.65"
+          />
         )}
-        {/* 头 */}
+        {/* 圆润猫头 + 高尖三角猫耳 */}
         <g className="pet-head">
-          <circle cx="42" cy="28" r="12" fill={p.body} {...sp} paintOrder={po} />
-          {/* 双耳 */}
           <g className="pet-ear">
-            <path d="M33 20 L30 7 L42 15 Z" fill={p.body} {...sp} paintOrder={po} />
-            <path d="M48 16 L53 6 L54 19 Z" fill={p.body} {...sp} paintOrder={po} />
+            <path d="M27 21 L24 5 L36 14 Z" fill={p.body} {...sp} paintOrder={po} />
+            <path d="M43 14 L51 5 L50 21 Z" fill={p.body} {...sp} paintOrder={po} />
             {p.mode !== 'sil' && (
               <>
-                <path d="M34 17 L33 11 L39 15 Z" fill={p.accent} opacity="0.8" />
-                <path d="M49 15 L51 10 L52 16 Z" fill={p.accent} opacity="0.8" />
+                <path d="M28 18 L27 10 L34 15 Z" fill={p.accent} opacity="0.78" />
+                <path d="M44 15 L49 10 L48 18 Z" fill={p.accent} opacity="0.78" />
               </>
             )}
           </g>
-          {/* 面部 */}
-          <Eye x={38} y={27} closed={closed} p={p} />
-          <Eye x={46} y={27} closed={closed} p={p} />
+          <ellipse cx="38" cy="24" rx="12.5" ry="10.5" fill={p.body} {...sp} paintOrder={po} />
+          {/* 额头虎斑 M 纹 */}
+          {p.mode !== 'sil' && (
+            <path
+              d="M35 14.5 l0.8 4 M38 14 l0 4.5 M41 14.5 l-0.8 4"
+              fill="none"
+              stroke={p.accent}
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              opacity="0.75"
+            />
+          )}
+          {/* 面部：扁平猫脸 + ω 嘴 + 显眼长胡须 */}
+          <Eye x={34} y={24} closed={closed} p={p} r={1.85} />
+          <Eye x={43} y={24} closed={closed} p={p} r={1.85} />
           {p.mode !== 'sil' && (
             <>
-              <path d="M41 31 l1.6 1.4 l1.6 -1.4" fill="none" stroke={p.accent} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-              <path d="M42 33 q-2 2 -4 1 M42 33 q2 2 4 1" fill="none" stroke={p.stroke === 'none' ? p.eye : p.stroke} strokeWidth="1.2" strokeLinecap="round" />
-              {/* 胡须 */}
-              <g stroke={p.stroke === 'none' ? p.eye : p.stroke} strokeWidth="1" strokeLinecap="round" opacity="0.75">
-                <path d="M30 30 l-7 -1 M30 32 l-7 1" />
-                <path d="M54 30 l7 -1 M54 32 l7 1" />
+              <path
+                d="M37.5 27.2 l1.3 1.2 l1.3 -1.2 Z"
+                fill={p.accent}
+              />
+              <path
+                d="M38.8 28.6 q-1.8 2 -3.6 0.8 M38.8 28.6 q1.8 2 3.6 0.8"
+                fill="none"
+                stroke={inkStroke}
+                strokeWidth="1.2"
+                strokeLinecap="round"
+              />
+              <g stroke={inkStroke} strokeWidth="1.15" strokeLinecap="round" opacity="0.82">
+                <path d="M26 25.5 l-8 -1.5 M26 28 l-8 0.8" />
+                <path d="M51 25.5 l8 -1.5 M51 28 l8 0.8" />
               </g>
-              <circle cx="35" cy="31" r="2" fill={p.accent} opacity="0.35" />
-              <circle cx="49" cy="31" r="2" fill={p.accent} opacity="0.35" />
+              <ellipse cx="30.5" cy="27.5" rx="2.1" ry="1.3" fill={p.accent} opacity="0.35" />
+              <ellipse cx="46.5" cy="27.5" rx="2.1" ry="1.3" fill={p.accent} opacity="0.35" />
             </>
           )}
         </g>
       </g>
-      {/* 前爪 */}
+      {/* 并拢小猫爪 */}
       {!sleep && (
         <g className="pet-legs">
-          <ellipse className="pet-leg-a" cx="36" cy="56" rx="4.5" ry="3" fill={p.body} {...sp} paintOrder={po} />
-          <ellipse className="pet-leg-b" cx="45" cy="56" rx="4.5" ry="3" fill={p.body} {...sp} paintOrder={po} />
+          <ellipse className="pet-leg-a" cx="33" cy="56.5" rx="3.8" ry="2.6" fill={p.mode === 'sil' ? p.body : p.belly} {...sp} paintOrder={po} />
+          <ellipse className="pet-leg-b" cx="41" cy="56.5" rx="3.8" ry="2.6" fill={p.mode === 'sil' ? p.body : p.belly} {...sp} paintOrder={po} />
         </g>
       )}
     </>
@@ -207,53 +238,104 @@ function Shiba({ p, pose }: { p: Paint; pose: PetPose }) {
   const sp = strokeProps(p);
   const po = paintOrder(p);
   const sleep = pose === 'sleep';
+  const panting = !sleep && pose !== 'eat';
+  const inkStroke = p.stroke === 'none' ? p.eye : p.stroke;
+  const collarFill = p.mode === 'sil' ? p.eye : '#c86d51';
   return (
     <>
-      {/* 卷曲柴尾 */}
+      {/* 蓬松卷成甜甜圈的柴犬尾（贴在臀上，与细长猫尾截然不同） */}
       <g className="pet-tail">
-        <path
-          d="M15 40 C6 38 6 26 14 24 C20 22 22 28 18 31 C14 33 14 37 18 38 Z"
-          fill={p.body}
-          {...sp}
-          paintOrder={po}
-        />
+        <circle cx="14" cy="34" r="6.5" fill={p.body} {...sp} paintOrder={po} />
+        {p.mode !== 'sil' && (
+          <path
+            d="M12.5 31.5 a3.2 3.2 0 1 1 -1.5 4"
+            fill="none"
+            stroke={inkStroke}
+            strokeWidth="1.3"
+            strokeLinecap="round"
+            opacity="0.6"
+          />
+        )}
       </g>
+      {/* 四足横向小狗身躯 */}
       <g className="pet-body">
-        <ellipse cx="30" cy="46" rx="16" ry="12" fill={p.body} {...sp} paintOrder={po} />
-        {p.mode !== 'sil' && <ellipse cx="33" cy="50" rx="9" ry="7" fill={p.belly} />}
-        <g className="pet-head">
-          <circle cx="43" cy="29" r="12" fill={p.body} {...sp} paintOrder={po} />
-          {/* 柴犬立耳 */}
-          <g className="pet-ear">
-            <path d="M34 20 L31 8 L43 16 Z" fill={p.body} {...sp} paintOrder={po} />
-            <path d="M49 16 L54 7 L55 20 Z" fill={p.body} {...sp} paintOrder={po} />
-            {p.mode !== 'sil' && (
-              <>
-                <path d="M35 17 L34 12 L40 16 Z" fill={p.accent} opacity="0.7" />
-                <path d="M50 16 L52 11 L53 17 Z" fill={p.accent} opacity="0.7" />
-              </>
-            )}
+        {/* 后腿（在身躯后层） */}
+        {!sleep && (
+          <g className="pet-legs">
+            <rect className="pet-leg-b" x="15" y="46" width="6.5" height="12" rx="3.2" fill={p.body} {...sp} paintOrder={po} />
+            <rect className="pet-leg-a" x="38" y="46" width="6.5" height="12" rx="3.2" fill={p.body} {...sp} paintOrder={po} />
           </g>
-          {/* 白颊 */}
-          {p.mode !== 'sil' && <ellipse cx="43" cy="34" rx="8" ry="6" fill={p.belly} />}
-          <Eye x={39} y={27} closed={closed} p={p} />
-          <Eye x={47} y={27} closed={closed} p={p} />
+        )}
+        {/* 敦实横向狗背与肚皮 */}
+        <rect x="13" y="34" width="32" height="16.5" rx="8.2" fill={p.body} {...sp} paintOrder={po} />
+        {p.mode !== 'sil' && <ellipse cx="32" cy="46.5" rx="11" ry="4.5" fill={p.belly} />}
+        {/* 标志性陶土色项圈 + 小铜牌 */}
+        <path
+          d="M36 33 Q42 36 45 41"
+          fill="none"
+          stroke={collarFill}
+          strokeWidth={p.mode === 'sil' ? 2.4 : 3.4}
+          strokeLinecap="round"
+        />
+        <circle cx="44.5" cy="42.5" r="2.1" fill={p.mode === 'sil' ? p.eye : '#e6b667'} />
+        {/* 前后近侧腿 */}
+        {!sleep && (
+          <g className="pet-legs">
+            <rect className="pet-leg-a" x="20" y="47" width="6.5" height="11.5" rx="3.2" fill={p.mode === 'sil' ? p.body : p.belly} {...sp} paintOrder={po} />
+            <rect className="pet-leg-b" x="34" y="47" width="6.5" height="11.5" rx="3.2" fill={p.mode === 'sil' ? p.body : p.belly} {...sp} paintOrder={po} />
+          </g>
+        )}
+        {/* 侧脸狗头 + 明显前伸吻部（一眼区分猫狗的核心轮廓） */}
+        <g className="pet-head">
+          {/* 较圆润、外倾的小柴犬厚耳 */}
+          <g className="pet-ear">
+            <path d="M34 22 C31 14 35 10 40 16 Z" fill={p.body} {...sp} paintOrder={po} />
+            <path d="M46 18 C49 11 54 12 52 21 Z" fill={p.body} {...sp} paintOrder={po} />
+          </g>
+          {/* 后脑 + 颊毛 */}
+          <ellipse cx="44" cy="27" rx="10.5" ry="9.5" fill={p.body} {...sp} paintOrder={po} />
+          {/* 突出向前伸的狗狗吻部（剪影模式也能清晰看出狗嘴轮廓） */}
+          <ellipse
+            cx="54"
+            cy="29.5"
+            rx="7.2"
+            ry="5.4"
+            fill={p.mode === 'sil' ? p.body : p.belly}
+            {...sp}
+            paintOrder={po}
+          />
+          {/* 柴犬白下巴 & 标志性豆眉 */}
           {p.mode !== 'sil' && (
             <>
-              <ellipse cx="43" cy="32" rx="2" ry="1.6" fill={p.eye} />
-              <path d="M43 34 q-2 2 -4 1 M43 34 q2 2 4 1" fill="none" stroke={p.stroke === 'none' ? p.eye : p.stroke} strokeWidth="1.2" strokeLinecap="round" />
-              <circle cx="36" cy="32" r="2" fill={p.accent} opacity="0.3" />
-              <circle cx="50" cy="32" r="2" fill={p.accent} opacity="0.3" />
+              <ellipse cx="47.5" cy="31.5" rx="7" ry="4.8" fill={p.belly} />
+              <ellipse cx="43.5" cy="21.5" rx="1.6" ry="1.1" fill={p.belly} />
+              <ellipse cx="49.5" cy="21.5" rx="1.6" ry="1.1" fill={p.belly} />
+            </>
+          )}
+          <Eye x={44} y={25.5} closed={closed} p={p} r={1.85} />
+          <Eye x={50} y={25.5} closed={closed} p={p} r={1.75} />
+          {/* 大黑狗鼻头 + 吐小舌头 */}
+          <ellipse cx="59.5" cy="28" rx="2.4" ry="1.8" fill={p.mode === 'sil' ? p.eye : p.eye} />
+          {p.mode !== 'sil' && (
+            <>
+              <path
+                d="M52 31.8 Q55.5 33.8 58.5 31.2"
+                fill="none"
+                stroke={inkStroke}
+                strokeWidth="1.2"
+                strokeLinecap="round"
+              />
+              {panting && (
+                <path
+                  d="M54.2 32.8 C54.2 36.2 57.6 36.2 57.6 32.6 Z"
+                  fill={p.accent}
+                  opacity="0.92"
+                />
+              )}
             </>
           )}
         </g>
       </g>
-      {!sleep && (
-        <g className="pet-legs">
-          <ellipse className="pet-leg-a" cx="36" cy="56" rx="4.5" ry="3" fill={p.body} {...sp} paintOrder={po} />
-          <ellipse className="pet-leg-b" cx="45" cy="56" rx="4.5" ry="3" fill={p.body} {...sp} paintOrder={po} />
-        </g>
-      )}
     </>
   );
 }
@@ -364,41 +446,43 @@ const VECTOR_SPECIES: Record<PetSpecies, (args: { p: Paint; pose: PetPose }) => 
 /* ------------------------------------------------------------------ */
 
 const PIXEL_AWAKE: Record<PetSpecies, readonly string[]> = {
+  /* 端坐小猫：高尖猫耳 + 竖立高挑 S 尾 + 奶白胸毛 + 并拢前爪 */
   cat: [
     '................',
-    '........B..B....',
-    '........BB.BB...',
-    '.......BBBBBBB..',
-    '.......BBBBBBB..',
-    '.......BEBBEBB..',
-    '.......BBBDBBB..',
-    '.......BBBBBBB..',
-    '.BBBBBBBBBBBBB..',
-    'SBBBBCCCCBBBBB..',
-    'SBBBBCCCCBBBB...',
-    'SBBBBCCCCBBBB...',
-    '.BBBBBBBBBBBB...',
-    '..BBBBBBBBBB....',
-    '..BB..BB..BB....',
-    '..SS..SS..SS....',
+    '......B....B....',
+    '......BB..BB....',
+    '......BBBBBB....',
+    '.....BBDDBDB....',
+    '..BB.BEBBBEB....',
+    '.BB..BBBDBBB....',
+    '.B....BBBBBB....',
+    '.B...BBBBBBBB...',
+    '.BB..BBBCCBBB...',
+    '..BBBBBBCCBBB...',
+    '...BBBBBCCBBB...',
+    '....BBBBCCBB....',
+    '.....BBBBBB.....',
+    '.....CC..CC.....',
+    '.....SS..SS.....',
   ],
+  /* 四足小柴：突出白吻+大黑鼻头+豆眉+陶土项圈+卷球尾+四条分明小腿 */
   shiba: [
     '................',
-    '........B..B....',
+    '................',
     '........BB.BB...',
     '.......BBBBBBB..',
-    '.......BBBBBBB..',
-    '.......BEBBEBB..',
-    '.......BCCDCCB..',
-    '.......BCCCCCB..',
-    '.BBBBBBBBBBBBB..',
-    'SBBBBCCCCBBBBB..',
-    'SBBBBCCCCBBBB...',
-    'SBBBBCCCCBBBB...',
-    '.BBBBBBBBBBBB...',
-    '..BBBBBBBBBB....',
-    '..BB..BB..BB....',
-    '..SS..SS..SS....',
+    '.......BCBBEBB..',
+    '.......BBBBCCCC.',
+    '..BB...BBCCCCCE.',
+    '.BBBB..BBCCCDCC.',
+    '.BBBBBBBBBDDDB..',
+    '..BBBBBBBBBBBB..',
+    '...BBBBBBBBBB...',
+    '...BBCCCCCCBB...',
+    '...BB......BB...',
+    '...CC......CC...',
+    '...SS......SS...',
+    '................',
   ],
   bird: [
     '................',
@@ -439,6 +523,7 @@ const PIXEL_AWAKE: Record<PetSpecies, readonly string[]> = {
 };
 
 const PIXEL_SLEEP: Record<PetSpecies, readonly string[]> = {
+  /* 团成圆球的睡猫（尖耳+卷尾护鼻） */
   cat: [
     '................',
     '................',
@@ -446,17 +531,18 @@ const PIXEL_SLEEP: Record<PetSpecies, readonly string[]> = {
     '................',
     '................',
     '................',
+    '.....B...B......',
+    '....BBBBBBB.....',
+    '..BBBBBBBBBBB...',
+    '.BBBBLLBBLLBBB..',
+    '.BBBCCCCCCCCBB..',
+    '..BBBBBBBBBBBB..',
+    '...BBBBBBBBBB...',
     '................',
-    '....BBBBBBBB....',
-    '..BBBBBBBBBBBB..',
-    '.BBBBBLLBBBBBBB.',
-    '.BBBBCCCCBBBBBB.',
-    '.BBBBCCCCBBBBBB.',
-    '..BBBBBBBBBBBB..',
-    '..BBBBBBBBBBBB..',
     '................',
     '................',
   ],
+  /* 趴平垫下巴的睡狗（突出白吻+项圈+伸直前爪） */
   shiba: [
     '................',
     '................',
@@ -465,13 +551,13 @@ const PIXEL_SLEEP: Record<PetSpecies, readonly string[]> = {
     '................',
     '................',
     '................',
-    '....BBBBBBBB....',
-    '..BBBBBBBBBBBB..',
-    '.BBBBBLLBBBBBBB.',
-    '.BBBBCCCCBBBBBB.',
-    '.BBBBCCCCBBBBBB.',
-    '..BBBBBBBBBBBB..',
-    '..BBBBBBBBBBBB..',
+    '.........BB.B...',
+    '..BB....BBBBBB..',
+    '.BBBBBBBBLLCCCC.',
+    '..BBBBBBDDCCCCE.',
+    '..BBBBBBBBCCCCC.',
+    '...CC......CC...',
+    '................',
     '................',
     '................',
   ],
